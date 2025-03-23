@@ -53,13 +53,14 @@
     <table id="tb">
         <thead>
             <tr>
-                <th style="width: 18%; text-align: left;"><img src="{{ icon }}" class="img-invoice"></th>
+                <th style="width: 25%; text-align: left;"><img src="{{ icon }}" class="img-invoice"></th>
                 <th style="width: 82%; text-align: left;">
                     <div>
                         <span style="font-size: 18px;">{{ comp.name|upper }}</span><br>
                         <span style="font-size: 14px; font-weight: 300;"><b>R.I.F.:</b> {{ comp.nit }}</span><br>
                         <span style="font-size: 14px; font-weight: 300;"><b>Domicilio Fiscal</b>:
-                            {{ comp.address }}</span><br><br>
+                            {{ comp.address }}</span><br>
+                        <span style="font-size: 14px; font-weight: 300;">{{ comp.services }}</span><br><br>
                         <span style="font-size: 13px; font-weight: 600;"><b>Teléfono:</b> </span>
                         <span style="font-size: 13px; font-weight: 300;"> {{ comp.phone }} </span><br>
                         <span style="font-size: 13px; font-weight: 600;"> Correo: </span>

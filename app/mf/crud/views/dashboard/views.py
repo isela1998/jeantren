@@ -61,6 +61,8 @@ class DashboardView(LoginRequiredMixin, ValidatePermissionMixin, TemplateView):
                 authorized = ValidatePermissions(perms, group)
                 if(authorized == False):
                     data['error'] = 'Disculpe, usted no tiene permisos para ejecutar esta acción'
+                if ',' in request.POST['dolar']:  
+                    data['error'] = 'Por favor, utiliza punto (.) en lugar de coma (,)'
                 elif(authorized == True):
                     generalRate = float(request.POST['dolar'])
                     with transaction.atomic():

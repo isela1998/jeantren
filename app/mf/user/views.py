@@ -47,7 +47,7 @@ class UserListView(LoginRequiredMixin, TemplateView):
                     u.last_name = request.POST['last_name']
                     u.username = request.POST['username']
                     u.set_password(request.POST['password'])
-                    if request.POST['group'] == 1:
+                    if request.POST['group'] == '1':
                         u.is_superuser = True
                     else:
                         u.is_superuser = False
@@ -60,7 +60,7 @@ class UserListView(LoginRequiredMixin, TemplateView):
                 u.last_name = request.POST['last_name']
                 u.username = request.POST['username']
                 u.set_password(request.POST['password'])
-                if request.POST['group'] == 1:
+                if request.POST['group'] == '1':
                     u.is_superuser = True
                 else:
                     u.is_superuser = False
