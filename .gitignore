@@ -1,4 +1,2 @@
 env
 app/manage.py
-app/__pycache__/
-app/config
