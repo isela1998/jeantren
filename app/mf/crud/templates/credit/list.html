@@ -10,9 +10,23 @@
 {% endblock %}
 
 {% block grow1 %}
-<div class="d-flex flex-nowrap">
-    <input type="date" class="form-control" name="input-date" id="input-date">
-    <input type="date" class="form-control" name="input-date-2" id="input-date-2">
+<div class="d-flex">
+    <div class="form-check mr-4 align-self-center">
+        <input class="form-check-input d-align" type="checkbox" value="" id="getAll" onchange="searchAll()">
+        <label class="form-check-label" for="getAll">
+            Todas las fechas
+        </label>
+    </div>
+    <div class="form-check mr-4 align-self-center">
+        <input class="form-check-input d-align" type="checkbox" value="" id="includeAll" onchange="searchAll()">
+        <label class="form-check-label" for="includeAll">
+            Incluir pagados
+        </label>
+    </div>
+    <div class="d-flex flex-nowrap" id="groupDate">
+        <input type="date" class="form-control" name="input-date" id="input-date">
+        <input type="date" class="form-control" name="input-date-2" id="input-date-2">
+    </div>
 </div>
 {% endblock %}
 
@@ -20,8 +34,9 @@
 <tr>
     <th scope="col" style="width: 20%">Fecha</th>
     <th scope="col" style="width: 40%">Cliente</th>
-    <th scope="col" style="width: 20%">Total ($).</th>
-    <th scope="col" style="width: 20%">Opciones</th>
+    <th scope="col" style="width: 15%">Total ($).</th>
+    <th scope="col" style="width: 15%">Total (Bs).</th>
+    <th scope="col" style="width: 10%">Opciones</th>
 </tr>
 {% endblock %}
 
@@ -51,19 +66,49 @@
                 <form action="POST" enctype="multipart/form-data" id="formPayment">
                     <input type="hidden" name="action" value="payment">
                     <input type="hidden" name="idCredit" value="0">
-                    <div class="d-flex flex-row flex-nowrap">
-                        <div class="form-group flex-grow-1">
-                            <span>Cliente</span>
+                    <input type="hidden" name="dl" value="0">
+                    <div class="form-group flex-grow-1">
+                        <span>Datos del cliente:</span>
                             <input type="text" class="form-control" name="client" value="" disabled>
-                        </div>
-                        <div class="form-group">
-                            <span>Pendiente</span>
+                    </div>
+                    <div class="d-flex flex-row flex-nowrap">
+                        <div class="form-group w-50">
+                            <span>Total $:</span>
                             <input type="text" class="form-control" name="pending" value="" disabled>
                         </div>
+                        <div class="form-group w-50">
+                            <span>Total Bs:</span>
+                            <input type="text" class="form-control" name="pendingBs" value="" disabled>
+                        </div>
                     </div>
-                    <div class="form-group">
-                        <span>Cantidad abonada en dólares ($)</span>
-                        <input type="text" class="form-control inputNumberFormat" value="0.0" name="totalPayment">
+                    <div class="form-group flex-grow-1">
+                        <span>Fecha:</span>
+                            <input type="date" class="form-control" name="datejoined" id="datejoined" required>
+                    </div>
+                    <div class="d-flex flex-row flex-nowrap">
+                        <div class="form-group w-50">
+                            <span>Método de pago: </span>
+                             <select name="method_pay" id="id_method_pay" class="form-control">
+                            <option value="0">Seleccione...</option>
+                            {% for i in methods %}
+                            <option value="{{ i.id }}">{{ i.name }} ({{ i.type_symbol }})</option>
+                            {% endfor %}
+                            </select>
+                        </div>
+                        <div class="form-group w-50">
+                            <span>Cantidad: </span>
+                            <input type="text" class="form-control inputNumberFormat" value="0.0" id="totalPayment" name="totalPayment">
+                        </div>
+                    </div>
+                     <div class="d-flex flex-row flex-nowrap">
+                        <div class="form-group w-50">
+                            <span>Restante $:</span>
+                            <input type="text" class="form-control" name="pending2" value="" disabled>
+                        </div>
+                        <div class="form-group w-50">
+                            <span>Restante Bs:</span>
+                            <input type="text" class="form-control" name="pending2Bs" value="" disabled>
+                        </div>
                     </div>
                     <div class="form-group">
                         <span>Descripción</span>
@@ -96,11 +141,14 @@
                     <table class="table" id="data2">
                         <thead>
                             <tr>
-                                <th scope="col" style="width: 5%;"> </th>
+                                <th scope="col" style="width: 5%;">#</th>
+                                <th scope="col" style="width: 5%;">Tipo</th>
                                 <th scope="col" style="width: 22%">Fecha</th>
-                                <th scope="col" style="text-align: center;">Cantidad</th>
+                                <th scope="col" style="text-align: center;">Total $</th>
+                                <th scope="col" style="text-align: center;">Total Bs</th>
                                 <th scope="col">Descripción</th>
                                 <th scope="col">Factura</th>
+                                <th scope="col">Eliminar</th>
                             </tr>
                         </thead>
                         <tbody>

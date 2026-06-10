@@ -359,13 +359,13 @@ class ProductForm(ModelForm):
                     'class': 'form-control text-center',
                     'onclick': 'this.select()',
                     'autocomplete': 'off',
-                    'min': 0,
-                    'step': 1,
-                    'value': 0,
+                    'min': '0.000',
+                    'step': '0.001',  
+                    'value': '0.000',
                 }
             ),
         }
-        exclude = ['price_bs', 'gain', 'price']
+        exclude = ['price_bs', 'gain', 'price', 'status']
 
     def save(self, commit=True):
         data = {}
@@ -393,11 +393,12 @@ class ProductUpForm(ModelForm):
                 'class': 'form-control',
                 'autocomplete': 'off',
                 'onclick': 'this.select()',
-                'step': 0.1,
-                'min': '0'
+                'min': '0.000',
+                'step': '0.001',  
+                'value': '0.000',
             }),
         }
-        exclude = ['product', 'code', 'category', 'type_product', 'brand', 'description', 'price', 'cost', 'gain', 'price_dl', 'price_bs']
+        exclude = ['product', 'code', 'category', 'type_product', 'brand', 'description', 'price', 'cost', 'gain', 'price_dl', 'price_bs', 'status']
 
     def save(self, commit=True):
         data = {}
@@ -669,6 +670,51 @@ class DebtForm(ModelForm):
             ),
         }
         exclude = ['datehour']
+
+    def save(self, commit=True):
+        data = {}
+        form = super()
+        try:
+            if form.is_valid():
+                form.save()
+            else:
+                data['error'] = form.errors
+        except Exception as e:
+            data['error'] = str(e)
+        return data
+    
+class DetCreditForm(ModelForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if 'method_pay' in self.fields:
+            self.fields['method_pay'].queryset = self.fields['method_pay'].queryset.exclude(id=1)
+
+    class Meta:
+        model = DetCredit
+        fields = '__all__'
+        widgets = {
+            'method_pay':Select(
+            attrs={
+                'class': 'form-control larger',
+                'style': 'width: 100%; text-transform: capitalize'
+            }),
+            'quantity':TextInput(
+                attrs={
+                    'placeholder': 'Cantidad',
+                    'class': 'form-control larger text-center inputNumberFormat',
+                    'autocomplete': 'off',
+                    'value': '0,00',
+                }
+            ),
+            'description': Textarea(
+                attrs={
+                'placeholder': 'Indique los detalles del abono',
+                'class': 'form-control large UpperCase',
+                'rows': 4,
+                'autocomplete': 'off',
+            }),
+        }
+        exclude = ['credit', 'sale', 'last_credit_date', 'datehour', 'operation', 'quantitydl']
 
     def save(self, commit=True):
         data = {}
