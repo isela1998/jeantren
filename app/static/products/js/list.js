@@ -3,13 +3,14 @@ var modal_title;
 var sede = localStorage.getItem('sede');
 var sede_id = 0;
 
-function getData() {
+function getData(low, minValue) {
   $('#i_card_title').removeClass().addClass('text-dark fas fa-boxes');
   $('#i_card_title2').removeClass().addClass('text-dark fas fa-th-list');
 
   tbProduct = $('#data').DataTable({
     ordering: true,
     searching: true,
+    pageLength: 10,
     paging: true,
     info: false,
     pagingType: 'simple_numbers',
@@ -23,6 +24,8 @@ function getData() {
       data: {
         sede: sede,
         action: 'searchdata',
+        low: low,
+        minValue: minValue
       },
       dataSrc: '',
     },
@@ -60,14 +63,14 @@ function getData() {
         class: 'text-center',
         orderable: false,
         render: function (data, type, row) {
-          let quantity = `<span class="${row.css}" style="width: 30px;">${parseInt(data)}</span`;
+          let quantity = `<span class="${row.css}" style="width: 30px;">${data}</span`;
           return quantity;
         },
       },
       {
         targets: [-2, -3, -4],
         class: 'text-center',
-        orderable: false,
+        orderable: true,
         render: $.fn.dataTable.render.number('.', ',', 2),
       },
       {
@@ -94,7 +97,7 @@ $(function () {
   document.getElementById('btn-report').innerHTML = btn;
 
   modal_title = $('.modal-title');
-  getData();
+  getData(0, 5);
 
   if ($('input[name="group"]').val() == 1) {
     tbProduct.column(-1).visible(false);
@@ -194,7 +197,7 @@ $(function () {
     let parameters = new FormData(this);
     submit_with_ajax(window.location.pathname, parameters, function () {
       $('#modalProduct').modal('hide');
-      alertSweetSuccess('Listado de Productos actualizado');
+      // alertSweetSuccess('Listado de Productos actualizado');
       setTimeout(tbProduct.ajax.reload(), 5000);
     });
   });
@@ -231,3 +234,31 @@ $(function () {
     });
   });
 });
+
+function auxInventary() {
+  let result = 0;
+  const checkbox = document.getElementById('lowQuantity');
+
+  if (checkbox && checkbox.checked) { 
+    result = 1;
+  }
+  
+  return result;
+}
+
+function searchLowQuantity() {
+    const checkbox = document.getElementById('lowQuantity');
+    const container = document.getElementById('minQuantityContainer');
+    const inputNumber = document.getElementById('minQuantityValue');
+    
+    if (checkbox.checked) {
+        container.style.display = 'block';
+    } else {
+        container.style.display = 'none';
+    }
+
+    let isChecked = checkbox.checked;
+    let minValue = inputNumber.value ? parseInt(inputNumber.value) : 3;
+
+    getData(auxInventary(), minValue);
+}

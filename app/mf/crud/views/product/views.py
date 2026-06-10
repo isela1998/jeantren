@@ -41,17 +41,28 @@ class ProductListView(LoginRequiredMixin, ValidatePermissionMixin, TemplateView)
             action = request.POST['action']
             if action == 'searchdata':
                 data = []
-                for i in Product.objects.using(db).all():
-                    item = i.toJSON()
-                    try:
-                        if(i.quantity < 5):
-                            css = 'badge color1 fill-available text-light pointer-1'
-                        elif(i.quantity > 5):
+                low = request.POST['low']
+                minValue = request.POST['minValue']
+
+                if low == '0':
+                    for i in Product.objects.exclude(status=0):
+                        item = i.toJSON()
+                        try:
                             css = 'badge color2 fill-available text-light pointer-1'
-                        item['css'] = css
-                        data.append(item)
-                    except Exception as e:
-                        data['error'] = str(e)            
+                            if(i.quantity < 5):
+                                css = 'badge color1 fill-available text-light pointer-1'
+                            item['css'] = css
+                            data.append(item)
+                        except Exception as e:
+                            data['error'] = str(e)  
+                else:
+                    for i in Product.objects.filter(quantity__lte=minValue).exclude(status=0):
+                        item = i.toJSON()
+                        try:
+                            item['css'] = 'badge color1 fill-available text-light pointer-1'
+                            data.append(item)
+                        except Exception as e:
+                            data['error'] = str(e)       
             elif action == 'add':
                 perms = ['add_product']
                 group = request.user.groups.first()
@@ -153,7 +164,10 @@ class ProductListView(LoginRequiredMixin, ValidatePermissionMixin, TemplateView)
                 if(authorized == False):
                     data['error'] = 'Disculpe, usted no tiene permisos para ejecutar esta acción'
                 elif(authorized == True):
-                    product = Product.objects.using(db).get(pk=request.POST['id']).delete()
+                    p = Product.objects.get(pk=request.POST['id'])
+                    p.code = 'DELETE-' + p.code
+                    p.status = 0
+                    p.save()
             else:
                 data['error'] = "Ha ocurrido un error"
         except Exception as e:
@@ -218,7 +232,7 @@ class InventaryPdfView(LoginRequiredMixin, ValidatePermissionMixin, TemplateView
             dataCompany = getCompanyData()
             totalInventary = 0
             
-            for i in Product.objects.all().order_by('category'):
+            for i in Product.objects.exclude(status=0).order_by('category'):
                 totalInventary += i.quantity
                 data.append(i.toJSON())
 
@@ -229,7 +243,7 @@ class InventaryPdfView(LoginRequiredMixin, ValidatePermissionMixin, TemplateView
                 'comp': dataCompany,
                 'totalInventary': int(totalInventary),
                 'url': getStaticUrl(),
-                'icon': 'https://jeantren-86cc3b8c232c.herokuapp.com/media/img/logo/logo.png',
+                'icon': server_url + 'media/img/logo/logo.png',
             }
             html = template.render(context)
             response = HttpResponse(content_type='application/pdf')

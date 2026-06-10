@@ -4,6 +4,87 @@ var sede = localStorage.getItem('sede');
 var sede_id = 0;
 var client;
 
+function validatePay() {
+    let pay1 = 0;
+    let pay2 = 0;
+    let pay3 = 0;
+
+    let received1 = parseFloat($('input[name="received"]').val()) || 0;
+    let received2 = parseFloat($('input[name="received1"]').val()) || 0;
+    let received3 = parseFloat($('input[name="received2"]').val()) || 0;
+    let totalReceived = 0;
+
+    let option1 = $('select[name="method_pay"] option:selected').text();
+    let option2 = $('select[name="method_pay1"] option:selected').text();
+    let option3 = $('select[name="method_pay2"] option:selected').text();
+
+    if (option1.includes('$')) {
+      pay1 = received1;
+    } else if (option1.includes('Bs')) {
+      pay1 = received1 / sales.items.dolar1;
+    }
+
+    if (option2.includes('$')) {
+      pay2 = received2;
+    } else if (option2.includes('Bs')) {
+      pay2 = received2 / sales.items.dolar1;
+    }
+
+    if (option3.includes('$')) {
+      pay3 = received3;
+    } else if (option3.includes('Bs')) {
+      pay3 = received3 / sales.items.dolar1;
+    }
+
+    totalReceived = pay1 + pay2 + pay3;
+    return totalReceived;
+}
+
+function getDifference() {
+    let differenceDl = 0;
+    let differenceBs = 0;
+    
+    let totalInvoice = sales.items.total;
+    let totalReceived = validatePay();
+
+    differenceDl = totalInvoice - totalReceived;
+    differenceBs = differenceDl * sales.items.dolar1;
+
+    $('input[name="totalDlR"]').val((Number(differenceDl) || 0).toFixed(2));
+    $('input[name="totalBsR"]').val((Number(differenceBs) || 0).toFixed(2));
+
+    if (differenceDl.toFixed(2) == 0 || differenceDl < 0) return true;
+    else return false;
+}
+
+function ejecutarEnvioVenta(formElement, btnSubmit) {
+    btnSubmit.prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> Procesando...');
+    $('input[name="request"]').val(1);
+    
+    $('#id_received, #id_received1, #id_received2').prop('disabled', false);
+
+    let parameters = new FormData(formElement);
+    parameters.append('sales', JSON.stringify(sales.items));
+    parameters.append('action', 'add');
+    parameters.append('sede', sede);
+
+    submit_with_ajax_with_error(
+      window.location.pathname,
+      parameters,
+      function (response) {
+        alertSweetSuccess('Venta registrada con Éxito');
+        setTimeout(function () {
+            window.location.reload();
+            location.href = '#top';
+        }, 1500);
+        location.href = '#top';
+      },
+      function (error) {
+        btnSubmit.prop('disabled', false).text('Registrar Venta');
+      }
+    );
+}
+
 // Process for calculating invoice totals
 var sales = {
   items: {
@@ -17,19 +98,25 @@ var sales = {
   calculate_invoice: function () {
     let subtotal = 0.0;
     let subtotalBs = 0.0;
+    
+    // Calcular la sumatoria base de productos en Bs
     $.each(this.items.products, function (pos, dict) {
-      dict.subtotal = dict.quantity * parseFloat(dict.price_dl);
+      dict.subtotal = dict.quantity * parseFloat(dict.price_bs);
       subtotal += dict.subtotal;
     });
 
-    this.items.total = subtotal;
+    let baseTotalDl = subtotal / this.items.dolar1;
+
+    let inputDiscount = parseFloat($('input[name="discount"]').val()) || 0.0;
+    this.items.discount = inputDiscount;
+
+    this.items.total = baseTotalDl - this.items.discount;
+    if (this.items.total < 0) this.items.total = 0.0;
+
     subtotalBs = this.items.total * this.items.dolar1;
 
-    $('input[name="quantity_dolars"]').val(this.items.total.toFixed(2));
-    $('input[name="total"]').val(subtotalBs.toFixed(2));
-
-    $('input[name="totalDlR"]').val(this.items.total.toFixed(2));
-    $('input[name="totalBsR"]').val(subtotalBs.toFixed(2));
+    $('input[name="quantity_dolars"]').val((Number(this.items.total) || 0).toFixed(2));
+    $('input[name="total"]').val((Number(subtotalBs) || 0).toFixed(2));
   },
   add: function (item) {
     this.items.products.push(item);
@@ -37,6 +124,11 @@ var sales = {
   },
   list: function () {
     this.calculate_invoice();
+    
+    if (typeof getDifference === 'function') {
+        getDifference();
+    };
+
     tableProducts = $('#tableProducts').DataTable({
       responsive: false,
       autoWidth: false,
@@ -64,8 +156,7 @@ var sales = {
           class: 'text-left tdLarger',
           orderable: false,
           render: function (data, type, row, meta) {
-            let product = `<span class="pointer-1" data-title="${row.price_dl}$"> ${row.category.name} - ${row.brand} ${row.product} (${row.type_product.name})</span>`;
-            return product;
+            return `<span class="pointer-1 product-name" data-title="Stock: ${row.initial}"> ${row.category.name} - ${row.brand} ${row.product} (${row.type_product.name})</span>`;
           },
         },
         {
@@ -90,13 +181,70 @@ var sales = {
         },
       ],
       rowCallback(row, data, displayNum, displayIndex, dataIndex) {
-        $(row).find('input[name="quantity"]').TouchSpin({
-          min: 1,
-          max: data.qinitial,
-          step: 1,
-          decimals: 0,
-          boostat: 5,
-          maxboostedstep: 10,
+        const $input = $(row).find('input[name="quantity"]');
+        const maxVal = parseFloat(data.initial) || 0; 
+        const product = $(row).find('span.product-name').text().trim();
+
+        const tieneDecimales = (maxVal % 1 !== 0);
+        const calculatedStep = tieneDecimales ? 0.001 : 1;
+
+        let cantidadActual = parseFloat(data.quantity) || 1;
+        if (cantidadActual % 1 === 0) {
+            $input.val(parseInt(cantidadActual));
+        } else {
+            $input.val(cantidadActual.toFixed(3));
+        }
+
+        $input.TouchSpin({
+            min: 0.000,
+            max: maxVal,
+            step: calculatedStep,
+            forcestepdivisibility: 'none',
+            decimals: 3,
+            boostat: 5,
+            maxboostedstep: 10
+        }).on('change touchspin.on.stopspin blur keyup', function (e) {
+            if (e.namespace === 'dt') return;
+
+            let val = parseFloat($(this).val());
+            if (isNaN(val)) val = 0;
+
+            if (val > maxVal) {
+              Swal.fire({
+                  position: 'center',
+                  icon: 'warning',
+                  title: 'Stock Limitado',
+                  text: `La cantidad solicitada para "${product}" supera el inventario. Se ha ajustado automáticamente al máximo disponible: ${maxVal}`,
+                  confirmButtonText: 'Entendido',
+                  confirmButtonColor: '#3085d6',
+                  allowOutsideClick: false,
+                  allowEscapeKey: false
+              });
+              val = maxVal;
+              $(this).val(val);
+            }
+
+            if (val < 0) val = 0;
+
+            if (e.type !== 'keyup') {
+                if (val % 1 !== 0) {
+                    $(this).val(val.toFixed(3));
+                } else {
+                    $(this).val(parseInt(val)); // Si es entero, limpia los .000 para que se vea impecable
+                }
+            }
+
+            data.quantity = val; 
+            data.subtotal = data.quantity * parseFloat(data.price_bs);
+            
+            sales.calculate_invoice();
+
+            let formatoSubtotal = (Number(data.subtotal) || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            $(row).find('td').eq(4).text(formatoSubtotal);
+
+            if (typeof getDifference === 'function') {
+                getDifference();
+            }
         });
       },
       initComplete: function (settings, json) {},
@@ -106,9 +254,8 @@ var sales = {
 
 $(function () {
   optionsTypeSale();
-  
 
-  // Delete or increase a product on the invoice
+  // Delete or handle keys on table
   $(function () {
     $('#tableProducts tbody')
       .on('click', 'a[rel="remove"]', function () {
@@ -116,23 +263,9 @@ $(function () {
         sales.items.products.splice(tr.row, 1);
         sales.list();
       })
-      .on('change keyup', 'input[name="quantity"]', function (e) {
-        let quantity = parseFloat($(this).val());
-        let tr = tableProducts.cell($(this).closest('td, li')).index();
-
-        sales.items.products[tr.row].quantity = quantity;
-        sales.calculate_invoice();
-        $('td:eq(4)', tableProducts.row(tr.row).node()).html(
-          sales.items.products[tr.row].subtotal
-            .toFixed(2)
-            .replace(/\d(?=(\d{3})+\.)/g, '$&,')
-        )
-
-        getDifference();
-      })
       .on('keydown', 'input[name="quantity"]', function (e) {
-        var keyCode= e.which;
-        if (keyCode == 13){
+        var keyCode = e.which;
+        if (keyCode == 13) {
           e.preventDefault();
           return false;
         }
@@ -148,6 +281,21 @@ $(function () {
     $('.btnAddClient').on('click', function () {
       $('#formClient')[0].reset();
       $('#modalClient').modal('show');
+    });
+
+    $('.btnAdd').on('click', function () {
+      $('form')[2].reset();
+      document.getElementById('btn_submit').innerHTML =
+        '<i class="fas fa-save"></i> Guardar';
+      $('input[name="actionProducto"]').val('add');
+      $('#modalProduct').modal('show');
+    });
+
+    $('.btnCashMovement').on('click', function () {
+      $('form')[3].reset();
+      document.getElementById('btn_submit').innerHTML =
+        '<i class="fas fa-save"></i> Registrar';
+      $('#modalCashMovement').modal('show');
     });
 
     $('select[name="method_pay"]').on('change', function () {
@@ -230,24 +378,24 @@ $(function () {
       }
     });
 
-    $('input[name="discount"]')
-      .on('change keyup', function () {
+    $('input[name="discount"]').on('change keyup', function () {
         sales.items.discount = parseFloat(this.value);
         sales.calculate_invoice();
         getDifference();
-      })
-      .on('blur', function () {
+    })
+    .on('blur', function () {
         if (this.value == '') this.value = 0;
         sales.items.discount = parseFloat(this.value);
         sales.calculate_invoice();
         getDifference();
-      }).on('keydown', function (e) {
+    })
+    .on('keydown', function (e) {
         var keyCode= e.which;
         if (keyCode == 13){
           e.preventDefault();
           return false;
         }
-      });
+    });
 
     document.getElementById('searchClient').style.fontSize = 'large';
 
@@ -272,12 +420,17 @@ $(function () {
           type: 'POST',
           url: window.location.pathname,
           data: function (params) {
-            let queryParameters = {
-              term: params.term,
+            let textoBusqueda = params.term ? params.term.trim() : '';
+
+            if(textoBusqueda === '') {
+              return false; 
+            }
+            
+            return {
+              term: textoBusqueda,
               sede: sede,
               action: 'search_products',
             };
-            return queryParameters;
           },
           processResults: function (data) {
             return {
@@ -286,11 +439,13 @@ $(function () {
           },
         },
         placeholder: 'Búsqueda...',
-        minimunInputLength: 1,
+        minimumInputLength: 1,
       })
       .on('select2:select', function (e) {
         let result;
         let data = e.params.data;
+
+        if (!data.id) return false;
 
         data.quantity = 1;
         data.subtotal = 0.0;
@@ -310,7 +465,20 @@ $(function () {
           $(this).val('').trigger('change.select2');
           return false;
         }
-      });
+    });
+
+    $('select[name="search"]').on('select2:open', function() {
+        let searchInput = $('.select2-container--bootstrap4 .select2-search__field');
+        
+        searchInput.off('input').on('input', function() {
+            let valor = $(this).val().trim();
+            
+            if (valor === '') {
+                $('select[name="search"]').val(null).trigger('change.select2');
+                $('select[name="search"]').select2('close');
+            }
+        });
+    });
 
     $('select[name="searchClient"]')
       .select2({
@@ -343,69 +511,54 @@ $(function () {
       });
   });
 
-  // Validate totals
-  function validatePay() {
-    let pay1 = 0;
-    let pay2 = 0;
-    let pay3 = 0;
-    let received1 = parseFloat($('input[name="received"]').val());
-    let received2 = parseFloat($('input[name="received1"]').val());
-    let received3 = parseFloat($('input[name="received2"]').val());
-    let totalReceived = 0;
-
-    let option1 = $('select[name="method_pay"] option:selected').text();
-    let option2 = $('select[name="method_pay1"] option:selected').text();
-    let option3 = $('select[name="method_pay2"] option:selected').text();
-
-    if (option1.includes('$')) {
-      pay1 = received1;
-    } else if (option1.includes('Bs')) {
-      pay1 = received1 / sales.items.dolar1;
-    }
-
-    if (option2.includes('$')) {
-      pay2 = received2;
-    } else if (option2.includes('Bs')) {
-      pay2 = received2 / sales.items.dolar1;
-    }
-
-    if (option3.includes('$')) {
-      pay3 = received3;
-    } else if (option3.includes('Bs')) {
-      pay3 = received3 / sales.items.dolar1;
-    }
-
-    totalReceived = pay1 + pay2 + pay3;
-    return totalReceived;
-  }
-
-  function getDifference() {
-    let differenceDl = 0;
-    let differenceBs = 0;
-    let totalInvoice = sales.items.total;
-    let discount = sales.items.discount;
-    let totalReceived = validatePay();
-    let totalRWDiscount = totalReceived + discount;
-
-    differenceDl = totalInvoice - totalRWDiscount;
-    differenceBs = differenceDl * sales.items.dolar1;
-
-    $('input[name="totalDlR"]').val(differenceDl.toFixed(2));
-    $('input[name="totalBsR"]').val(differenceBs.toFixed(2));
-
-    if (differenceDl.toFixed(2) == 0 || differenceDl < 0) return true;
-    else return false;
-  }
-
-  //Send data
-  $('#formSale').on('submit', function (e) {
+  $('.formProduct').on('submit', function (e) {
     e.preventDefault();
     convertToUpperCase();
-    // Validations in the form
+    let parameters = new FormData(this);
+    submit_with_ajax(window.location.pathname, parameters, function () {
+      $('#modalProduct').modal('hide');
+      alertSweetSuccess('Producto registrado con éxito');
+    });
+  });
+
+  $('.formCashMovement').on('submit', function (e) {
+    e.preventDefault();
+    convertToUpperCase();
+    let parameters = new FormData(this);
+    submit_with_ajax(window.location.pathname, parameters, function () {
+      $('#modalCashMovement').modal('hide');
+      alertSweetSuccess('Movimiento registrado con éxito');
+    });
+  });
+
+  // Send data
+  $('#formSale').on('submit', function (e) {
+    e.preventDefault();
+    let btnSubmit = $(this).find('button[type="submit"]');
+    
+    convertToUpperCase();
+    
     let difference = $('input[name="totalDlR"]').val();
     let check1 = document.getElementById('cash_payment').checked;
     let check2 = document.getElementById('credit_payment').checked;
     let select_cli = $('select[name="searchClient"]').val();
+
+    if (!sales.items || !sales.items.products || sales.items.products.length == 0) {
+      alertSweetErrorProducts('Debe agregar al menos un producto a la venta');
+      return false;
+    }
+
+    let carritovalido = true;
+    sales.items.products.forEach(function(prod) {
+      if (parseFloat(prod.quantity) <= 0 || isNaN(parseFloat(prod.quantity))) {
+        carritovalido = false;
+      }
+    });
+
+    if (!carritovalido) {
+      alertSweetErrorProducts('Hay productos en la tabla con cantidades inválidas o en cero.');
+      return false;
+    }
 
     if (check1 == true) {
       if (!getDifference()) {
@@ -413,10 +566,8 @@ $(function () {
         return false;
       }
     }
-    if (sales.items.products.length == 0) {
-      alertSweetErrorProducts('Debe agregar un producto');
-      return false;
-    } else if (select_cli == '') {
+
+    if (select_cli == '') {
       alertSweetErrorProducts('Faltan los datos del Cliente');
       return false;
     } else if (
@@ -425,43 +576,43 @@ $(function () {
       $('input[name="method_pay1"]').val() == 1 &&
       $('input[name="method_pay2"]').val() == 1
     ) {
-      alertSweetErrorProducts('Verifique los métodos de pago');
+      alertSweetErrorProducts('Verifique los métodos de pago seleccionados');
       return false;
     } else if (
       check1 == true &&
-      $('input[name="received"]').val() == 0 &&
-      $('input[name="received1"]').val() == 0 &&
-      $('input[name="received2"]').val() == 0
+      parseFloat($('input[name="received"]').val() || 0) == 0 &&
+      parseFloat($('input[name="received1"]').val() || 0) == 0 &&
+      parseFloat($('input[name="received2"]').val() || 0) == 0
     ) {
-      alertSweetErrorProducts('Verifique los métodos de pago');
+      alertSweetErrorProducts('Verifique los montos recibidos en los métodos de pago');
       return false;
     } else if (check1 != true && check2 != true) {
-      alertSweetErrorProducts('Seleccione el Método de Pago');
+      alertSweetErrorProducts('Seleccione el Método de Pago (Contado o Crédito)');
       return false;
-    } else if ($('input[name="request"]').val() == 1) {
-      alertSweetErrorProducts('Ya se recibió su petición, porfavor espere...');
-      return false;
-    } else {
-      // Send Data
-      $('input[name="request"]').val(1);
-      document.getElementById('id_received').disabled = false;
-      document.getElementById('id_received1').disabled = false;
-      document.getElementById('id_received2').disabled = false;
-      // document.getElementById('id_discount').disabled = false;
-      let parameters = new FormData(this);
-      parameters.append('sales', JSON.stringify(sales.items));
-      parameters.append('action', 'add');
-      parameters.append('sede', sede);
-      submit_with_ajax(
-        window.location.pathname,
-        parameters,
-        function (response) {
-          alertSweetSuccess('Venta registrada con Éxito');
-          window.location.reload();
-          location.href = '#top';
-        }
-      );
     }
+
+    if (check1 == true) {
+      let difCalculada = parseFloat($('input[name="totalDlR"]').val() || 0);
+
+      if (difCalculada < 0) {
+        let sobrepago = Math.abs(difCalculada).toFixed(2);
+        let total_factura = parseFloat(sales.items.total || 0).toFixed(2);
+
+        alert_action(
+          'Alerta de excedente',
+          `Se ha detectado un excedente de ${sobrepago}$ sobre el total de la factura. ¿Confirma que desea continuar?`,
+          function () {
+            ejecutarEnvioVenta($('#formSale')[0], btnSubmit);
+          },
+          function () {
+          }
+        );
+
+        return false;
+      }
+    }
+
+    ejecutarEnvioVenta(this, btnSubmit);
   });
 
   $('#budget').on('click', function (e) {
@@ -537,14 +688,11 @@ function optionsTypeSale() {
   if (document.getElementById('cash_payment').checked == true) {
     cash_payment();
     $('#description')
-      .val('Sin observaciones')
-      .attr('placeholder', 'Agregue un comentario o nota de la venta...');
+      .val('Sin observaciones').attr('placeholder', 'Agregue un comentario o nota de la venta...');
     $('select[name="method_pay"]').val(1);
   } else if (document.getElementById('credit_payment').checked == true) {
     credit_payment();
-    sales.calculate_invoice();
     $('#description')
-      .val('Sin observaciones')
       .attr('placeholder', 'Indique detalles del crédito ó presupuesto...');
   }
 }
@@ -553,15 +701,20 @@ function cash_payment() {
   document.querySelectorAll('#box1,#box2,#box4').forEach(function (box) {
     box.style.display = 'block';
   });
+
+  sales.calculate_invoice();
+  getDifference();
 }
 
 function credit_payment() {
   $('select[name="method_pay"]').val(1);
   $('select[name="method_pay1"]').val(1);
   $('select[name="method_pay2"]').val(1);
-  $('input[name="received"]').val(0);
-  $('input[name="received1"]').val(0);
-  $('input[name="received2"]').val(0);
+  
+  $('input[name="received"]').val('0.00');
+  $('input[name="received1"]').val('0.00');
+  $('input[name="received2"]').val('0.00');
+  
   document.getElementById('id_received').disabled = true;
   document.getElementById('id_received1').disabled = true;
   document.getElementById('id_received2').disabled = true;
@@ -569,9 +722,13 @@ function credit_payment() {
   document.querySelectorAll('#box1,#box2').forEach(function (box) {
     box.style.display = 'none';
   });
+
   document.querySelectorAll('#box4').forEach(function (box) {
     box.style.display = 'block';
   });
+
+  sales.calculate_invoice();
+  getDifference(); 
 }
 
 function selectThis(input) {

@@ -1,6 +1,24 @@
 {% extends 'list.html' %} {% load widget_tweaks %} {% load static %} {% load humanize %} {% block head_list %}
 <script src="{% static 'products/js/list.js' %}"></script>
-{% endblock %} {% block dolar %} {% endblock %} {% block grow1 %}
+{% endblock %} {% block dolar %} {% endblock %}
+{% block grow1 %}
+<div class="d-flex align-items-center">
+    <div class="form-check mr-3 align-self-center">
+        <input class="form-check-input d-align" type="checkbox" value="" id="lowQuantity" onchange="searchLowQuantity()">
+        <label class="form-check-label" for="lowQuantity">
+            Poco inventario
+        </label>
+    </div>
+
+    <div id="minQuantityContainer" style="display: none; max-width: 110px;">
+        <div class="input-group input-group-sm">
+            <div class="input-group-prepend">
+                <span class="input-group-text">Min</span>
+            </div>
+            <input type="number" class="form-control" id="minQuantityValue" value="3" min="0" oninput="searchLowQuantity()">
+        </div>
+    </div>
+</div>
 {% endblock %}
 {% block columns %}
 <tr>

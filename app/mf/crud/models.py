@@ -29,6 +29,11 @@ STATUS_CHOICES = [
     ('INACTIVO', 'INACTIVO'),
 ]
 
+TIPO_CHOICES = [
+    ('INGRESO', 'INGRESO (Entrada)'),
+    ('EGRESO', 'EGRESO (Salida)'),
+]
+
 class Permisology(models.Model):
     name = models.CharField(max_length=255, verbose_name='Permiso')
     description = models.CharField(max_length=255, verbose_name='Descripción')
@@ -159,7 +164,8 @@ class Product(models.Model):
     price_dl = models.DecimalField(default=0.00, max_digits=30, decimal_places=2, verbose_name="Precio venta")
     price_bs = models.DecimalField(default=0.00, max_digits=30, decimal_places=2, verbose_name="Precio bolivares")
     gain = models.DecimalField(default=0.00, max_digits=30, decimal_places=2, verbose_name="Ganancia")
-    quantity = models.DecimalField(default=0, max_digits=30, decimal_places=2, verbose_name="Cantidad")
+    quantity = models.DecimalField(default=0, max_digits=30, decimal_places=3, verbose_name="Cantidad")
+    status = models.IntegerField(default=1)
 
     def __str__(self):
         return '{}.{}.{}'.format(self.brand, self.product, self.type_product.name)
@@ -168,7 +174,8 @@ class Product(models.Model):
         item = model_to_dict(self)
         item['category'] = self.category.toJSON()
         item['type_product'] = self.type_product.toJSON()
-        item['quantity'] = format(self.quantity, '.0f')
+        # item['quantity'] = format(self.quantity, '.3f')
+        item['quantity'] = float(self.quantity) if self.quantity % 1 != 0 else int(self.quantity)
         item['cost'] = format(self.cost, '.2f')
         item['price'] = format(self.price, '.2f')
         item['price_dl'] = format(self.price_dl, '.2f')
@@ -318,8 +325,11 @@ class DetCredit(models.Model):
     last_credit_date = models.DateField(max_length=10, default=date.today().strftime('%Y-%m-%d'), verbose_name="Fecha")
     datehour = models.CharField(default=date.today().strftime('%Y-%m-%d'), max_length=30, verbose_name="Fecha y Hora")
     operation = models.CharField(max_length=2, default="+", verbose_name='Operación')
+    method_pay = models.ForeignKey(Method_pay, on_delete=models.PROTECT, verbose_name="Método de pago")
     quantity = models.DecimalField(default=0.00, max_digits=30, decimal_places=2, verbose_name='Cantidad')
+    quantitybs = models.DecimalField(default=0.00, max_digits=30, decimal_places=2, verbose_name='CantidadBs')
     description = models.CharField(max_length=255, verbose_name='Descripción')
+    status = models.IntegerField(default=1)
 
     def __str__(self):
         return self.credit.id
@@ -328,6 +338,8 @@ class DetCredit(models.Model):
         item = model_to_dict(self, exclude=['credit'])
         if self.sale:
             item['sale'] = self.sale.toJSON()
+        if self.method_pay:
+            item['method_pay'] = self.method_pay.toJSON()
         item['quantity'] = format(self.quantity, '.2f')
         return item
 
@@ -433,4 +445,29 @@ class DetDebt(models.Model):
     class Meta:
         verbose_name = 'Detalle de cuenta por pagar'
         verbose_name_plural = 'Detalle de cuentas por pagar'
+        ordering = ['id']
+
+class CashMovement(models.Model):
+    user = models.ForeignKey(User, on_delete=models.PROTECT, verbose_name="Registrado por")
+    date_time = models.DateTimeField(auto_now_add=True)
+    tipo = models.CharField(max_length=10, choices=TIPO_CHOICES)
+    method_pay = models.ForeignKey(Method_pay, on_delete=models.PROTECT, verbose_name="Método de pago")
+    amount_bs = models.DecimalField(default=0.00, max_digits=30, decimal_places=2, verbose_name="Cantidad")
+    amount_dl = models.DecimalField(default=0.00, max_digits=30, decimal_places=2, verbose_name="Cantidad dólares")
+    description = models.CharField(max_length=255, verbose_name='Descripción')
+    status = models.IntegerField(default=1)
+    
+    def __str__(self):
+        return self.date_time
+    
+    def toJSON(self):
+        item = model_to_dict(self)
+        item['amount_bs'] = format(self.amount_bs, '.2f')
+        item['amount_dl'] = format(self.amount_dl, '.2f')
+        item['method_pay'] = self.method_pay.toJSON()
+        return item
+
+    class Meta:
+        verbose_name = 'Movimiento de Caja'
+        verbose_name_plural = 'Movimientos de Caja'
         ordering = ['id']

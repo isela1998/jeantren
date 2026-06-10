@@ -6,12 +6,14 @@ from mf.crud.views.category.views import *
 from mf.crud.views.brand.views import *
 from mf.crud.views.type.views import *
 from mf.crud.views.product.views import *
+from mf.crud.views.gainMargin.views import *
 from mf.crud.views.client.views import *
 from mf.crud.views.method.views import *
 from mf.crud.views.sale.views import *
 from mf.crud.views.credit.views import *
 from mf.crud.views.debt.views import *
 from mf.crud.views.budget.views import *
+from mf.crud.views.cashMovement.views import *
 
 app_name = 'crud'
 
@@ -31,6 +33,7 @@ urlpatterns = [
     path('tipos/list/', TypeListView.as_view(), name='type_list'),
     # Products
     path('productos/list/', ProductListView.as_view(), name='products_list'),
+    path('gainMargin/list/', GainMaginListView.as_view(), name='gain_list'),
     # Inventary
     path('productos/inventario/pdf/', InventaryPdfView.as_view(), name='inventary_pdf'),
     # Clients
@@ -51,4 +54,6 @@ urlpatterns = [
     # Budget
     path('presupuesto/listado/', BudgetListView.as_view(), name='budget_list'),
     path('presupuesto/pdf/<int:s>/', BudgetInvoicePdfView.as_view(), name='budget_invoice_pdf'),
+    # Movements
+    path('movimientos/caja/', CashMovementView.as_view(), name='cashMovement'),
 ]

@@ -3,13 +3,12 @@
     <div class="sidebar">
         <div class="text-center img-logo-mf">
             <a href="{% url 'crud:dashboard' %}">
-                <img id="img-sidebar-collapsed" src="https://jeantren-86cc3b8c232c.herokuapp.com/media/img/logo/logo.png" alt="logo" class="img-fluid">
+                <img id="img-sidebar-collapsed" src="/media/img/logo/logo.png" alt="logo" class="img-fluid">
             </a>
         </div>
         <ul class="nav nav-pills nav-sidebar flex-column" data-widget="treeview" role="menu" data-accordion="false">
             <li class="nav-header text-white">
                 <h5><b>{{ data.name }}</b></h5>
-                <p>Autoparts</p>
             </li>
         </ul>
         <nav class="mt-2">
@@ -50,6 +49,16 @@
                 </li>
                 {% if request.user.is_superuser %}
                 <li class="nav-item">
+                    <a href="{% url 'crud:gain_list' %}" class="nav-link">
+                        <i class="nav-icon fas fa-comments-dollar"></i>
+                        <p class="p-nav">
+                            Margen de Ganancias
+                        </p>
+                    </a>
+                </li>
+                {% endif %}
+                {% if request.user.is_superuser %}
+                <li class="nav-item">
                     <a href="{% url 'crud:client' %}" class="nav-link">
                         <i class="nav-icon fas fa-users"></i>
                         <p class="p-nav">
@@ -76,6 +85,16 @@
                         </p>
                     </a>
                 </li>
+                {% if request.user.is_superuser %}
+                <li class="nav-item">
+                    <a href="{% url 'crud:cashMovement' %}" class="nav-link">
+                        <i class="nav-icon fas fa-calculator"></i>
+                        <p class="p-nav">
+                            Movimientos de Caja
+                        </p>
+                    </a>
+                </li>
+                {% endif %}
                 <li class="nav-item">
                     <a href="{% url 'crud:credit_list' %}" class="nav-link">
                         <i class="nav-icon fas fa-book-reader"></i>
