@@ -28,7 +28,7 @@ BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SECRET_KEY = config('SECRET_KEY', default='u_csa(v2&ogqh!j9()jvut=b_o(2s+hhpmwyp&2y+zup8-&g#6')
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = config('DJANGO_DEBUG', default=True, cast=bool)
+DEBUG = False
 
 ALLOWED_HOSTS = ["*"]
 
@@ -87,14 +87,9 @@ WSGI_APPLICATION = 'config.wsgi.application'
 # https://docs.djangoproject.com/en/3.1/ref/settings/#databases
 
 DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.postgresql_psycopg2',
-        'NAME': 'jeantren',
-        'USER': 'master',
-        'PASSWORD': 'master',
-        'HOST': 'localhost',
-        'PORT': '5432',
-    },
+    'default': dj_database_url.config(
+        default=config('DATABASE_URL')
+    )
 }
 
 # Password validation
@@ -151,7 +146,7 @@ AUTH_USER_MODEL = 'user.User'
 
 STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
 
-django_heroku.settings(locals())
+# django_heroku.settings(locals())
 
-if config('DJANGO_PRODUCTION_ENV', default=False, cast=bool):
-    from .settings_production import *
+# if config('DJANGO_PRODUCTION_ENV', default=False, cast=bool):
+#     from .settings_production import *
