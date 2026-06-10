@@ -88,11 +88,11 @@
 }
 
 .small-box {
-    background-color: #ff973e !important;
+    background-color: #17a2b8 !important;
 }
 
 .small-box-footer {
-    background-color: #636c6d !important;
+    background-color: #127382 !important;
 }
 
 .main-header {
@@ -104,7 +104,7 @@
 }
 
 .card-header {
-    background-color: #636c6d !important;
+    background-color: #127382 !important;
 }
 
 .btn {
@@ -381,7 +381,7 @@ tr.shown td.details-control {
 
 .login-page,
 .register-page {
-    background-image: url('../../static/img/back4.jpg') !important;
+    background-image: url('../../static/img/back4.png') !important;
     background-size: cover;
     background-repeat: no-repeat;
     background-position-y: bottom;
@@ -619,14 +619,9 @@ span.pdtSale:hover {
     font-size: 14px !important;
 }
 
-.img-invoice{
-    width: 195px!;
-    height: 114px!;
-}
-
 
 .color1{
-    background-color: #8090ec!important;
+    background-color: #f70202!important;
 }
 
 .color2{
@@ -642,11 +637,11 @@ div.wd-50px{
 }
 
 .nav-link:hover .nav-icon {
-    color: #ff973e !important;
+    color: #17a2b8 !important;
 }
 
 .nav-link:hover .p-nav {
-    color: #ff973e !important;
+    color: #17a2b8 !important;
 }
 
 [class*=sidebar-dark-] .sidebar a {

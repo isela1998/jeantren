@@ -258,7 +258,7 @@ function searchLowQuantity() {
     }
 
     let isChecked = checkbox.checked;
-    let minValue = inputNumber.value ? parseInt(inputNumber.value) : 5;
+    let minValue = inputNumber.value ? parseInt(inputNumber.value) : 3;
 
     getData(auxInventary(), minValue);
 }
