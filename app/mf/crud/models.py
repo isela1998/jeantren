@@ -63,6 +63,8 @@ class CompanyInfo(models.Model):
     services = models.TextField(verbose_name="Servicios")
     logo = models.ImageField(upload_to='img/logo', null=True, blank=True)
     logoInvoice = models.ImageField(upload_to='img/logo', null=True, blank=True)
+    wholesale_discount_percentage = models.DecimalField(default=15.00, max_digits=5, decimal_places=2, verbose_name="Porcentaje de descuento para la lista de precios al mayor")
+    wholesale_notes = models.TextField(verbose_name="Notas para la lista de precios al mayor", null=True, blank=True)
 
     def __str__(self):
         return '{}.{}'.format(self.name, self.nit)
@@ -71,6 +73,7 @@ class CompanyInfo(models.Model):
         item = model_to_dict(self)
         item['logo'] = str(self.logo)
         item['logoInvoice'] = str(self.logoInvoice)
+        item['wholesale_discount_percentage'] = format(self.wholesale_discount_percentage, '.2f')
         return item
     
     class Meta:
@@ -162,6 +165,8 @@ class Product(models.Model):
     price = models.DecimalField(default=0.00, max_digits=30, decimal_places=2, verbose_name="Precio sin IVA")
     cost = models.DecimalField(default=0.00, max_digits=30, decimal_places=2, verbose_name="Precio costo")
     price_dl = models.DecimalField(default=0.00, max_digits=30, decimal_places=2, verbose_name="Precio venta")
+    price_dl_wholesale = models.DecimalField(default=0.00, max_digits=30, decimal_places=2, verbose_name="Precio mayor")
+    is_wholesale_enabled = models.BooleanField(default=True, verbose_name="Disponible para venta al mayor")
     price_bs = models.DecimalField(default=0.00, max_digits=30, decimal_places=2, verbose_name="Precio bolivares")
     gain = models.DecimalField(default=0.00, max_digits=30, decimal_places=2, verbose_name="Ganancia")
     quantity = models.DecimalField(default=0, max_digits=30, decimal_places=3, verbose_name="Cantidad")
@@ -179,6 +184,7 @@ class Product(models.Model):
         item['cost'] = format(self.cost, '.2f')
         item['price'] = format(self.price, '.2f')
         item['price_dl'] = format(self.price_dl, '.2f')
+        item['price_dl_wholesale'] = format(self.price_dl_wholesale, '.2f')
         item['price_bs'] = format(self.price_bs, '.2f')
         item['gain'] = format(self.gain, '.2f')
         return item

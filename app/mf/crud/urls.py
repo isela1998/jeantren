@@ -36,6 +36,7 @@ urlpatterns = [
     path('gainMargin/list/', GainMaginListView.as_view(), name='gain_list'),
     # Inventary
     path('productos/inventario/pdf/', InventaryPdfView.as_view(), name='inventary_pdf'),
+    path('productos/lista/precios/pdf/', WholesaleListPdfView.as_view(), name='wholesale_list_pdf'),
     # Clients
     path('clientes/', ClientView.as_view(), name='client'),
     # Pay Method

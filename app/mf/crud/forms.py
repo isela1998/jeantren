@@ -353,6 +353,14 @@ class ProductForm(ModelForm):
                     'min': 0
                 }
             ),
+            'price_dl_wholesale':TextInput(
+                attrs={
+                    'placeholder': 'Precio mayor $',
+                    'class': 'form-control text-center inputNumberFormat',
+                    'autocomplete': 'off',
+                    'min': 0
+                }
+            ),
             'quantity':NumberInput(
                 attrs={
                     'placeholder': 'Cantidad',

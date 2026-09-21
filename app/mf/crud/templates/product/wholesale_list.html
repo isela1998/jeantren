@@ -1,0 +1,98 @@
+{% load static %} {% load humanize %}
+<!DOCTYPE html>
+<html>
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+<title>Lista de precios</title>
+<style>
+    .img-invoice {
+        margin: 10px;
+        padding: 10px;
+    }
+
+    .img-invoice-2 {
+        width: 400px;
+        margin: 10px;
+        padding: 20px;
+    }
+
+
+    @page {
+        size: letter landscape;
+        margin: 2cm;
+    }
+
+    #invoice thead tr th {
+        text-align: left;
+        border-bottom: 1px solid black;
+        border-top: 1px solid black;
+        padding-top: 4px;
+    }
+
+    #invoice thead tr {
+        margin-bottom: 0;
+        padding-bottom: 0;
+    }
+
+    #invoice tbody tr {
+        padding: 0;
+    }
+
+    #details thead tr th {
+        text-align: left;
+        border-top: 1px solid black;
+        padding-top: 4px;
+    }
+
+    #details tbody tr {
+        padding: 0;
+    }
+
+    .text-center {
+        text-align: center;
+    }
+</style>
+
+<body>
+    <table id="tb">
+        <thead>
+            <tr>
+                <th style="width: 20%; text-align: left;"><img src="img/logo/logo_name.png" class="img-invoice"></th>
+                <th style="width: 80%; text-align: left; margin-left: 50px;"><img src="img/logo/brands.png" class="img-invoice-2"></th>
+            </tr>
+        </thead>
+    </table><br>
+    {% if comp.wholesale_notes %}
+    <div class="mt-4">
+        <p>{{ comp.wholesale_notes|linebreaksbr }}</p>
+    </div>
+    {% endif %}
+    <span style="font-size: 14px; font-weight: 600;">LISTA DE PRECIOS AL MAYOR ({{ today }})</span>
+    <table id="invoice" style="width:auto;">
+        <thead>
+            <tr>
+                <th style="width: 15%; font-size: 13px;">CÓDIG</th>
+                <th style="width: 15%; font-size: 13px;">CATEGORÍA</th>
+                <th style="width: 30%; font-size: 13px;">PRODUCTO</th>
+                <th style="width: 10%; font-size: 13px;">MARCA</th>
+                {% comment %} <th style="width: 24%; font-size: 13px;">DESCRIPCIÓN</th> {% endcomment %}
+                <th style="width: 15%; font-size: 13px; text-align: center;">PRECIO FULL</th>
+                <th style="width: 15%; font-size: 13px; text-align: center;">{{ discount_str }}% DESCT($)</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for d in data %}
+            <tr {% if forloop.first %}style="padding-top: 3px;" {% endif %}>
+                <td style="font-size: 13px;">{{ d.code }}</td>
+                <td style="font-size: 13px;">{{ d.category.name }}</td>
+                <td style="font-size: 13px;">{{ d.product }}</td>
+                <td style="font-size: 13px;">{{ d.brand }}</td>
+                {% comment %} <td style="font-size: 13px;">{{ d.description }}</td> {% endcomment %}
+                <td style="font-size: 13px; text-align: center;">{{ d.price_dl_wholesale }}</td>
+                <td style="font-size: 13px; text-align: center;">{{ d.price_with_discount }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    <br><br>
+</body>
+</html>

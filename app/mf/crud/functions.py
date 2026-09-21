@@ -207,18 +207,7 @@ def getMonthName(numberMonth):
 def getCompanyData():
     try:
         c = CompanyInfo.objects.get(pk=1)
-        data = c.toJSON()
-        company = {
-            'name': data['name'] ,
-            'comercialName': data['comercialName'] ,
-            'nit': data['nit'] ,
-            'address': data['address'] ,
-            'city': data['city'] ,
-            'phone': data['phone'] ,
-            'email': data['email'] ,
-            'services': data['services'] ,
-            'logo': data['logo'],
-        }
+        company = c.toJSON()
     except:
         c = CompanyInfo()
         c.name = 'Name'
@@ -232,17 +221,7 @@ def getCompanyData():
         c.logo = 'logo.png'
         c.save()
 
-        company = {
-            'name': c.name,
-            'comercialName': c.comercialName,
-            'nit': c.nit,
-            'address': c.address,
-            'city': c.city,
-            'phone': c.phone,
-            'email': c.email,
-            'services': c.services,
-            'logo': c.logo,
-        }
+        company = c.toJSON()
     return company
 
 def getStaticUrl():

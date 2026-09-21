@@ -37,6 +37,7 @@ function getData(low, minValue) {
       { data: 'description' },
       { data: 'quantity' },
       { data: 'cost' },
+      { data: 'price_dl_wholesale' },
       { data: 'price_dl' },
       { data: 'price_bs' },
       { data: 'id' },
@@ -51,7 +52,7 @@ function getData(low, minValue) {
     },
     columnDefs: [
       {
-        targets: [-7],
+        targets: [-8],
         orderable: true,
         render: function (data, type, row) {
           let quantity = '<span>' + row.brand + ' ' + data + '</span>';
@@ -59,7 +60,7 @@ function getData(low, minValue) {
         },
       },
       {
-        targets: [-5],
+        targets: [-6],
         class: 'text-center',
         orderable: false,
         render: function (data, type, row) {
@@ -68,7 +69,7 @@ function getData(low, minValue) {
         },
       },
       {
-        targets: [-2, -3, -4],
+        targets: [-2, -3, -4, -5],
         class: 'text-center',
         orderable: true,
         render: $.fn.dataTable.render.number('.', ',', 2),
@@ -93,8 +94,15 @@ function getData(low, minValue) {
 
 $(function () {
   let btn =
-    '<a href="/panel/productos/inventario/pdf/" target="_blank" class="btn btn-outline-info"><i class="fas fa-arrow-circle-down"></i> <i class="fas fa-file-pdf"></i> Descargar Reporte</a>';
+    '<a href="/panel/productos/inventario/pdf/" target="_blank" class="btn btn-outline-info"><i class="fas fa-file-pdf"></i> Reporte de Inventario</a>';
   document.getElementById('btn-report').innerHTML = btn;
+
+  $(function () {
+    let btn_wholesale = '<button type="button" class="btn btn-outline-info" data-toggle="modal" onclick="" data-target="#modalDownloadWholesalePriceList">' +
+              '<i class="fas fa-arrow-circle-down"></i> Lista de Precios al Mayor</button>';
+              
+    document.getElementById('btn-report-wholesale').innerHTML = btn_wholesale;
+  });
 
   modal_title = $('.modal-title');
   getData(0, 5);
@@ -102,6 +110,7 @@ $(function () {
   if ($('input[name="group"]').val() == 1) {
     tbProduct.column(-1).visible(false);
     tbProduct.column(-4).visible(false);
+    tbProduct.column(-5).visible(false);
   }
 
   $('.btnAdd').on('click', function () {
@@ -156,7 +165,9 @@ $(function () {
       $('input[name="quantity"]').val(data.quantity);
       $('input[name="cost"]').val(data.cost);
       $('input[name="price_dl"]').val(data.price_dl);
+      $('input[name="price_dl_wholesale"]').val(data.price_dl_wholesale);
       $('input[name="price_bs"]').val(data.price_bs);
+      $('input[name="is_wholesale_enabled"]').prop('checked', data.is_wholesale_enabled);
       $('#modalProduct').modal('show');
     })
     .on('click', 'a[rel="increase"]', function () {
@@ -197,7 +208,7 @@ $(function () {
     let parameters = new FormData(this);
     submit_with_ajax(window.location.pathname, parameters, function () {
       $('#modalProduct').modal('hide');
-      // alertSweetSuccess('Listado de Productos actualizado');
+      alertSweetSuccess('Listado de Productos actualizado');
       setTimeout(tbProduct.ajax.reload(), 5000);
     });
   });
@@ -261,4 +272,11 @@ function searchLowQuantity() {
     let minValue = inputNumber.value ? parseInt(inputNumber.value) : 3;
 
     getData(auxInventary(), minValue);
+}
+
+function closeModal() {
+  $('#modalDownloadWholesalePriceList').modal('hide');
+  const warningDiv = document.getElementById('discountChangedWarning');
+  warningDiv.style.display = 'none';
+
 }

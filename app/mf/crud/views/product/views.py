@@ -1,5 +1,5 @@
 ## Esta es la tabla de los productos de venta
-from django.http import JsonResponse, HttpResponse, HttpResponseRedirect, HttpRequest
+from django.http import JsonResponse, HttpResponse, HttpResponseRedirect, HttpRequest, request
 from django.views.generic import TemplateView, ListView
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import csrf_exempt
@@ -94,8 +94,11 @@ class ProductListView(LoginRequiredMixin, ValidatePermissionMixin, TemplateView)
                         p.quantity = quantity
                         p.cost = cost
                         p.price_dl = price_dl
+                        p.price_dl_wholesale = float(request.POST['price_dl_wholesale'])
+                        p.price
                         p.price = price
                         p.price_bs = price_bs
+                        p.is_wholesale_enabled = request.POST.get('is_wholesale_enabled') == 'on'
                         p.save()     
             elif action == 'addCategory':
                 perms = ['add_category']
@@ -143,8 +146,10 @@ class ProductListView(LoginRequiredMixin, ValidatePermissionMixin, TemplateView)
                         p.quantity = float(request.POST['quantity'])
                         p.cost = cost
                         p.price_dl = price_dl
+                        p.price_dl_wholesale = float(request.POST['price_dl_wholesale'])
                         p.price = price
                         p.price_bs = price_bs
+                        p.is_wholesale_enabled = request.POST.get('is_wholesale_enabled') == 'on'
                         p.save()
             elif action == 'IncreaseProduct':
                 perms = ['change_product']
@@ -230,6 +235,8 @@ class InventaryPdfView(LoginRequiredMixin, ValidatePermissionMixin, TemplateView
 
             today = date.today().strftime('%d-%m-%Y')
             dataCompany = getCompanyData()
+
+            print(dataCompany)
             totalInventary = 0
             
             for i in Product.objects.exclude(status=0).order_by('category'):
@@ -243,7 +250,6 @@ class InventaryPdfView(LoginRequiredMixin, ValidatePermissionMixin, TemplateView
                 'comp': dataCompany,
                 'totalInventary': int(totalInventary),
                 'url': getStaticUrl(),
-                'icon': 'https://jeantren-86cc3b8c232c.herokuapp.com/media/img/logo/logo.png',
             }
             html = template.render(context)
             response = HttpResponse(content_type='application/pdf')
@@ -255,4 +261,98 @@ class InventaryPdfView(LoginRequiredMixin, ValidatePermissionMixin, TemplateView
             return response
         except:
             pass
+        return HttpResponseRedirect(reverse_lazy('crud:products_list'))
+
+class WholesaleListPdfView(LoginRequiredMixin, ValidatePermissionMixin, TemplateView):
+    permission_required = 'view_product'
+
+    def link_callback(self, uri, rel):
+            """
+            Convert HTML URIs to absolute system paths so xhtml2pdf can access those
+            resources
+            """
+            result = finders.find(uri)
+            if result:
+                    if not isinstance(result, (list, tuple)):
+                            result = [result]
+                    result = list(os.path.realpath(path) for path in result)
+                    path=result[0]
+            else:
+                    sUrl = settings.STATIC_URL        # Typically /static/
+                    sRoot = settings.STATIC_ROOT      # Typically /home/userX/project_static/
+                    mUrl = settings.MEDIA_URL         # Typically /media/
+                    mRoot = settings.MEDIA_ROOT       # Typically /home/userX/project_static/media/
+
+                    if uri.startswith(mUrl):
+                            path = os.path.join(mRoot, uri.replace(mUrl, ""))
+                    elif uri.startswith(sUrl):
+                            path = os.path.join(sRoot, uri.replace(sUrl, ""))
+                    else:
+                            return uri
+
+            # make sure that file exists
+            if not os.path.isfile(path):
+                    raise Exception(
+                            'media URI must start with %s or %s' % (sUrl, mUrl)
+                    )
+            return path
+    
+    def get(self, request, *args, **kwargs):
+        data = []
+        try:
+            report_notes = request.GET.get('report_notes', '').strip()
+            raw_discount = request.GET.get('discount_percentage', '15.00').strip()
+
+            try:
+                discount_percentage = Decimal(raw_discount)
+            except (ValueError, TypeError):
+                discount_percentage = Decimal('15.00')
+
+            dataCompany = CompanyInfo.objects.first()
+            if dataCompany:
+                dataCompany.wholesale_discount_percentage = discount_percentage
+                dataCompany.wholesale_notes = report_notes
+                dataCompany.save()
+
+            template = get_template('product/wholesale_list.html')
+            today = date.today().strftime('%d-%m-%Y')
+
+            products = Product.objects.exclude(status=0).filter(
+                is_wholesale_enabled=True,
+                price_dl_wholesale__gt=0,
+                quantity__gt=0
+            ).order_by('category')
+
+            for i in products:
+                item = i.toJSON()
+                factor = Decimal('1') - (discount_percentage / Decimal('100'))
+                discount_value = i.price_dl_wholesale * factor
+
+                item['price_dl_wholesale'] = format(i.price_dl_wholesale, '.2f').replace('.', ',')
+                item['price_with_discount'] = format(discount_value, '.2f').replace('.', ',')
+                data.append(item)
+
+            if discount_percentage % 1 == 0:
+                discount_str = str(int(discount_percentage))
+            else:
+                discount_str = str(discount_percentage.normalize())
+            
+            context = {
+                'data': data,
+                'today': today,
+                'comp': dataCompany, 
+                'url': getStaticUrl(),
+                'discount_str': discount_str
+            }
+
+            html = template.render(context)
+            response = HttpResponse(content_type='application/pdf')
+            pisa_status = pisa.CreatePDF(
+                html, dest=response,
+                link_callback=self.link_callback    
+            )
+            return response
+        except Exception as e:
+            print(f"Error generando PDF al mayor: {e}")
+        
         return HttpResponseRedirect(reverse_lazy('crud:products_list'))

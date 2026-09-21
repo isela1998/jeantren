@@ -23,15 +23,16 @@
 {% block columns %}
 <tr>
     <th scope="col" style="width: 10%;">Código</th>
-    <th scope="col" style="width: 10%;">Categ.</th>
+    <th scope="col" style="width: 8%;">Categ.</th>
     <th scope="col" style="width: 5%;">Tipo</th>
-    <th scope="col" style="width: 20%;">Producto</th>
+    <th scope="col" style="width: 15%;">Producto</th>
     <th scope="col" style="width: 15%;">Descripción</th>
     <th scope="col" style="width: 5%;">Inv.</th>
-    <th scope="col" style="width: 5%;">Costo</th>
-    <th scope="col" style="width: 5%;">PV $</th>
-    <th scope="col" style="width: 10%;">PV Bs</th>
-    <th scope="col" style="width: 15%;">Opciones</th>
+    <th scope="col" style="width: 8%;">Costo</th>
+    <th scope="col" style="width: 8%;">Venta|Mayor</th>
+    <th scope="col" style="width: 8%;">Venta|$</th>
+    <th scope="col" style="width: 8%;">Venta|Bs</th>
+    <th scope="col" style="width: 10%;">Opciones</th>
 </tr>
 {% endblock %} {% block rows %} {% endblock %}
 
@@ -45,6 +46,7 @@
     <i class="fas fa-plus"></i> <i class="fas fa-archive"></i> Nuevo tipo de producto</a>
 {% endif %}
 <span id="btn-report"></span>
+<span id="btn-report-wholesale"></span>
 {% if request.user.is_superuser %}
 <input type="hidden" name="group" value="0">
 {% else %}
@@ -74,54 +76,72 @@
                         <input name="addOtherSedes" type="hidden" value="0">
                         <input name="sede" type="hidden" value="">
                         <input name="id" id="id" type="hidden" value="0">
-                        <div class="d-flex flex-row flex-nowrap">
-                            <div class="form-group" style="width: 60%;">
-                                <label>{{ formProduct.code.label }}</label>
+                        
+                        <div class="row g-1 mb-2">
+                            <div class="col-12 col-md-7 form-group">
+                                <label class="form-label">{{ formProduct.code.label }}</label>
                                 {{ formProduct.code }}
                             </div>
-                            <div class="form-group" style="width: 40%; text-align: center;">
-                                <label>{{ formProduct.category.label }}</label>
+                            <div class="col-12 col-md-5 form-group">
+                                <label class="form-label">{{ formProduct.category.label }}</label>
                                 {{ formProduct.category }}
                             </div>
                         </div>
-                        <div class="d-flex flex-row flex-nowrap">
-                            <div class="form-group" style="width: 70%;">
-                                <label>{{ formProduct.brand.label }}</label>
+
+                        <div class="row g-1 mb-2">
+                            <div class="col-12 col-md-8 form-group">
+                                <label class="form-label">{{ formProduct.brand.label }}</label>
                                 {{ formProduct.brand }}
                             </div>
-                            <div class="form-group" style="width: 30%; text-align: center;">
-                                <label>{{ formProduct.type_product.label }}</label>
+                            <div class="col-12 col-md-4 form-group">
+                                <label class="form-label">{{ formProduct.type_product.label }}</label>
                                 {{ formProduct.type_product }}
                             </div>
                         </div>
-                        <div class="form-group">
-                            <label>{{ formProduct.product.label }}</label>
-                            {{ formProduct.product }}
+
+                        <div class="mb-2">
+                            <div class="form-group">
+                                <label class="form-label">{{ formProduct.product.label }}</label>
+                                {{ formProduct.product }}
+                            </div>
                         </div>
-                        <div class="form-group">
-                            <label>{{ formProduct.description.label }}</label>
-                            {{ formProduct.description }}
+
+                        <div class="mb-2">
+                            <div class="form-group">
+                                <label class="form-label">{{ formProduct.description.label }}</label>
+                                {{ formProduct.description }}
+                            </div>
                         </div>
-                        <div class="d-flex flex-row flex-nowrap">
-                            <div class="form-group wd-35">
-                                <label>{{ formProduct.cost.label }}</label>
+
+                        <div class="row g-1 mb-2">
+                            <div class="col-12 col-md-4 col-lg-3 form-group">
+                                <label class="form-label">{{ formProduct.cost.label }}</label>
                                 {{ formProduct.cost }}
                             </div>
-                            <div class="form-group wd-35">
-                                <label>{{ formProduct.price_dl.label }}</label>
+                             <div class="col-12 col-md-4 col-lg-3 form-group">
+                                <label class="form-label">{{ formProduct.price_dl_wholesale.label }}</label>
+                                {{ formProduct.price_dl_wholesale }}
+                            </div>
+                            <div class="col-12 col-md-4 col-lg-3 form-group">
+                                <label class="form-label">{{ formProduct.price_dl.label }}</label>
                                 {{ formProduct.price_dl }}
                             </div>
-                            <div class="form-group wd-30 text-center">
-                                <label>{{ formProduct.quantity.label }}</label>
+                            <div class="col-12 col-md-12 col-lg-3 form-group">
+                                <label class="form-label">{{ formProduct.quantity.label }}</label>
                                 {{ formProduct.quantity|attr:'autocompletar:off' }}
                             </div>
+                        </div>
+
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="id_is_wholesale_enabled" name="is_wholesale_enabled">
+                            <label class="form-check-label fw-semibold" for="id_is_wholesale_enabled">
+                                Habilitado para venta al mayor
+                            </label>
                         </div>
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="submit" id="btn_submit" class="btn btn-outline-info btn-block"><i
-                            class="fas fa-save"></i>
-                        Guardar</button>
+                    <button type="submit" id="btn_submit" class="btn btn-outline-info btn-block"><i class="fas fa-save"></i>Guardar</button>
                 </div>
             </div>
         </div>
@@ -237,6 +257,55 @@
         </div>
     </form>
 </div>
+<!-- Modal Wholesale -->
+<div class="modal fade" id="modalDownloadWholesalePriceList" tabindex="-1" aria-labelledby="modalDownloadWholesalePriceListLabel" aria-hidden="true">
+    <form method="GET" id="formDownloadWholesale" action="{% url 'crud:wholesale_list_pdf' %}" target="_blank">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">
+                        <b><i class="fas text-primary fa-file-alt"></i>
+                            <span>Configurar lista de precios</span></b>
+                    </h5>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+                <div class="modal-body">
+                    <div class="container-fluid">
+                        <!-- Campo para el porcentaje de descuento -->
+                        <div class="row g-3 mb-2">
+                            <div class="col-12 form-group">
+                                <label for="id_discount_percentage">Porcentaje de Descuento (%)</label>
+                                <div class="input-group">
+                                    <input type="number" class="form-control inputNumberFormat" id="id_discount_percentage" name="discount_percentage" step="0.01" min="0" max="100" value="{{ data.wholesale_discount_percentage }}" placeholder="Ej. 10.00">
+                                    <span class="input-group-text">%</span>
+                                </div>
+                                <div class="form-text text-muted">Indica el porcentaje de descuento aplicable para esta lista.</div>
+                                <div id="discountChangedWarning" class="text-danger mt-1" style="display: none;">
+                                    <i class="fas fa-exclamation-triangle"></i> <b>¡Atención!</b> Has modificado el porcentaje. Recuerda actualizar el número en el texto de las notas de abajo.
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Campo para las notas personalizadas -->
+                        <div class="row g-3 mb-3">
+                            <div class="col-12 form-group">
+                                <label for="id_report_notes">Notas</label>
+                                <textarea class="form-control" id="id_report_notes" name="report_notes" rows="6" placeholder="Ej. Precios válidos por 15 días. Sujeto a cambios sin previo aviso.">{{ data.wholesale_notes }}</textarea>
+                                <div class="form-text text-muted">Este texto aparecerá en las condiciones de la lista de precios.</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                 <div class="modal-footer">
+                    <button type="submit" onclick="closeModal()" class="btn btn-outline-info btn-block"><i class="fas fa-download me-1"></i>
+                        Descargar</button>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
 <script>
     $('#form-control-sede').on('change', function () {
         var select = document.getElementById('form-control-sede');
@@ -245,6 +314,23 @@
         localStorage.setItem('sede', sede.value);
 
         window.location.reload();
+    });
+
+    document.addEventListener('DOMContentLoaded', function() {
+        const discountInput = document.getElementById('id_discount_percentage');
+        const warningDiv = document.getElementById('discountChangedWarning');
+        
+        const initialValue = discountInput ? discountInput.value : '15.00';
+
+        if (discountInput && warningDiv) {
+            discountInput.addEventListener('input', function() {
+                if (this.value !== initialValue) {
+                    warningDiv.style.display = 'block';
+                } else {
+                    warningDiv.style.display = 'none';
+                }
+            });
+        }
     });
 </script>
 {% endblock %}
