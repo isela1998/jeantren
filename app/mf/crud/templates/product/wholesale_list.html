@@ -15,7 +15,6 @@
         padding: 20px;
     }
 
-
     @page {
         size: letter landscape;
         margin: 2cm;
@@ -35,6 +34,11 @@
 
     #invoice tbody tr {
         padding: 0;
+        border-bottom: 1px solid #dee2e6;
+    }
+
+    #invoice th, #invoice td {
+        padding: 8px;
     }
 
     #details thead tr th {
@@ -70,7 +74,7 @@
     <table id="invoice" style="width:auto;">
         <thead>
             <tr>
-                <th style="width: 15%; font-size: 13px;">CÓDIG</th>
+                <th style="width: 15%; font-size: 13px;">CÓDIGO</th>
                 <th style="width: 15%; font-size: 13px;">CATEGORÍA</th>
                 <th style="width: 30%; font-size: 13px;">PRODUCTO</th>
                 <th style="width: 10%; font-size: 13px;">MARCA</th>
