@@ -70,29 +70,29 @@
         <p>{{ comp.wholesale_notes|linebreaksbr }}</p>
     </div>
     {% endif %}
-    <span style="font-size: 14px; font-weight: 600;">LISTA DE PRECIOS AL MAYOR ({{ today }})</span>
+    <span style="font-size: 12px; font-weight: 600;">LISTA DE PRECIOS AL MAYOR ({{ today }})</span>
     <table id="invoice" style="width:auto;">
         <thead>
             <tr>
-                <th style="width: 15%; font-size: 13px;">CÓDIGO</th>
-                <th style="width: 15%; font-size: 13px;">CATEGORÍA</th>
-                <th style="width: 30%; font-size: 13px;">PRODUCTO</th>
-                <th style="width: 10%; font-size: 13px;">MARCA</th>
-                {% comment %} <th style="width: 24%; font-size: 13px;">DESCRIPCIÓN</th> {% endcomment %}
-                <th style="width: 15%; font-size: 13px; text-align: center;">PRECIO FULL</th>
-                <th style="width: 15%; font-size: 13px; text-align: center;">{{ discount_str }}% DESCT($)</th>
+                <th style="width: 15%; font-size: 11px;">CÓDIGO</th>
+                <th style="width: 15%; font-size: 11px;">CATEGORÍA</th>
+                <th style="width: 30%; font-size: 11px;">PRODUCTO</th>
+                <th style="width: 10%; font-size: 11px;">MARCA</th>
+                {% comment %} <th style="width: 24%; font-size: 11px;">DESCRIPCIÓN</th> {% endcomment %}
+                <th style="width: 15%; font-size: 11px; text-align: center;">PRECIO FULL</th>
+                <th style="width: 15%; font-size: 11px; text-align: center;">{{ discount_str }}% DESCT($)</th>
             </tr>
         </thead>
         <tbody>
             {% for d in data %}
             <tr {% if forloop.first %}style="padding-top: 3px;" {% endif %}>
-                <td style="font-size: 13px;">{{ d.code }}</td>
-                <td style="font-size: 13px;">{{ d.category.name }}</td>
-                <td style="font-size: 13px;">{{ d.product }}</td>
-                <td style="font-size: 13px;">{{ d.brand }}</td>
-                {% comment %} <td style="font-size: 13px;">{{ d.description }}</td> {% endcomment %}
-                <td style="font-size: 13px; text-align: center;">{{ d.price_dl_wholesale }}</td>
-                <td style="font-size: 13px; text-align: center;">{{ d.price_with_discount }}</td>
+                <td style="font-size: 11px;">{{ d.code }}</td>
+                <td style="font-size: 11px;">{{ d.category.name }}</td>
+                <td style="font-size: 11px;">{{ d.product }}</td>
+                <td style="font-size: 11px;">{{ d.brand }}</td>
+                {% comment %} <td style="font-size: 11px;">{{ d.description }}</td> {% endcomment %}
+                <td style="font-size: 11px; text-align: center;">{{ d.price_dl_wholesale }}</td>
+                <td style="font-size: 11px; text-align: center;">{{ d.price_with_discount }}</td>
             </tr>
             {% endfor %}
         </tbody>
