@@ -24,6 +24,7 @@ from xhtml2pdf import pisa
 # from django_xhtml2pdf.utils import pdf_decorator
 from django.contrib.staticfiles import finders
 
+from django.contrib import messages
 import logging
 logger = logging.getLogger(__name__)
 
@@ -95,8 +96,8 @@ class CreditReportPdfView(LoginRequiredMixin, ValidatePermissionMixin, ListView)
                 item = c.toJSON()
                 item['dateformat'] = c.last_credit_date.strftime('%d/%m/%Y')
                 data.append(item)
-        except:
-            pass
+        except Exception:
+            logger.exception('[%s] error armando datos del reporte', __name__)
         return data
     
     # @pdf_decorator(pdfname='new_filename.pdf')
@@ -134,7 +135,8 @@ class CreditReportPdfView(LoginRequiredMixin, ValidatePermissionMixin, ListView)
                 link_callback=self.link_callback    
             )
             return response
-        except:
-            pass
+        except Exception as e:
+            log_error(logger, e, '[%s] error generando PDF usuario=%s', __name__, request.user)
+            messages.error(request, 'No se pudo generar el PDF. Intenta de nuevo o avisa al administrador.')
         return HttpResponseRedirect(reverse_lazy('crud:credit_list'))
 

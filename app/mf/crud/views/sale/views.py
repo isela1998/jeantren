@@ -24,6 +24,7 @@ from xhtml2pdf import pisa
 # from django_xhtml2pdf.utils import pdf_decorator
 from django.contrib.staticfiles import finders
 
+from django.contrib import messages
 import logging
 logger = logging.getLogger(__name__)
 
@@ -309,7 +310,6 @@ class SaleCreateView(LoginRequiredMixin, ValidatePermissionMixin, CreateView):
             else:
                 data['error'] = 'No ha ingresado a ninguna opción'
         except Exception as e:
-            print(e)
             data['error'] = error_message(e)
         return JsonResponse(data, safe=False)
 
@@ -504,9 +504,6 @@ class SaleInvoicePdfView(LoginRequiredMixin, ValidatePermissionMixin, ListView):
             
             sale = Sale.objects.using(db).get(pk=self.kwargs['s'])
 
-            server_url = request.build_absolute_uri('/')
-            print('URL ESSS' + server_url)
-
             dataCompany = getCompanyData()
             context = {
                 'sale': sale,
@@ -523,8 +520,9 @@ class SaleInvoicePdfView(LoginRequiredMixin, ValidatePermissionMixin, ListView):
                 link_callback=self.link_callback    
             )
             return response
-        except:
-            pass
+        except Exception as e:
+            log_error(logger, e, '[%s] error generando PDF usuario=%s', __name__, request.user)
+            messages.error(request, 'No se pudo generar el PDF. Intenta de nuevo o avisa al administrador.')
         return HttpResponseRedirect(reverse_lazy('crud:sale_list'))
 
 class SalesPdfView(LoginRequiredMixin, ValidatePermissionMixin, ListView):
@@ -612,8 +610,7 @@ class SalesPdfView(LoginRequiredMixin, ValidatePermissionMixin, ListView):
                 data.append(result)
                 
         except Exception as e:
-            print(f"Error generando payment methods report: {e}")
-            pass
+            logger.exception('[%s] error generando reporte por método de pago', __name__)
 
         return data, round(grand_total_usd, 2)
 
@@ -658,7 +655,7 @@ class SalesPdfView(LoginRequiredMixin, ValidatePermissionMixin, ListView):
                 'totalPayments': round(totalPayments, 2),
             }
         except Exception as e:
-            print(f"Error: {e}")
+            logger.exception('[%s] error generando reporte por tipo de venta', __name__)
             
         return data
 
@@ -674,8 +671,8 @@ class SalesPdfView(LoginRequiredMixin, ValidatePermissionMixin, ListView):
                     'discount': float(s.discount)
                 }
                 data.append(info)
-        except:
-            pass
+        except Exception:
+            logger.exception('[%s] error armando datos del reporte', __name__)
         return data
 
     def getPayments(self, start, end):
@@ -701,16 +698,13 @@ class SalesPdfView(LoginRequiredMixin, ValidatePermissionMixin, ListView):
                     'quantityBs': quantityBs
                 }
                 data.append(detail)
-        except:
-            pass
+        except Exception:
+            logger.exception('[%s] error armando datos del reporte', __name__)
         return data
     
     def getCashMovements(self, start, end, exchange_rate):
         data = []
         try:
-            todos = CashMovement.objects.all().values('tipo', 'amount_bs', 'status', 'date_time__date')
-            print("LO QUE REALMENTE HAY EN CAJA:", list(todos))
-
             allMovements = CashMovement.objects.filter(
                 date_time__date__gte=start, 
                 date_time__date__lte=end, 
@@ -776,7 +770,7 @@ class SalesPdfView(LoginRequiredMixin, ValidatePermissionMixin, ListView):
             }
             
         except Exception as e:
-            print(f"Error en getCashMovementsReport: {e}")
+            logger.exception('[%s] error generando reporte de movimientos de caja', __name__)
             return {'movements': [], 'totals': {}}
     
     def getByProducts(self, start, end):
@@ -823,8 +817,8 @@ class SalesPdfView(LoginRequiredMixin, ValidatePermissionMixin, ListView):
                     'total': total,
                 }
                 data.append(product)
-        except:
-            pass
+        except Exception:
+            logger.exception('[%s] error armando datos del reporte', __name__)
         return data
     
     # @pdf_decorator(pdfname='new_filename.pdf')
@@ -835,6 +829,8 @@ class SalesPdfView(LoginRequiredMixin, ValidatePermissionMixin, ListView):
             byProducts = []
             discountSales = []
             payments = []
+            movements = []
+            grand_total = 0
 
             dolar = Dolar.objects.get(pk=1)
             dl = float(dolar.dolar)
@@ -849,8 +845,6 @@ class SalesPdfView(LoginRequiredMixin, ValidatePermissionMixin, ListView):
             elif self.kwargs['type'] == 2:
                 template = get_template('sale/reportProducts.html')
                 byProducts = self.getByProducts(self.kwargs['start'], self.kwargs['end'])
-
-            print(movements)
 
             totals = 0
             totalsBs = 0
@@ -929,7 +923,8 @@ class SalesPdfView(LoginRequiredMixin, ValidatePermissionMixin, ListView):
                 link_callback=self.link_callback    
             )
             return response
-        except:
-            pass
+        except Exception as e:
+            log_error(logger, e, '[%s] error generando PDF usuario=%s', __name__, request.user)
+            messages.error(request, 'No se pudo generar el PDF. Intenta de nuevo o avisa al administrador.')
         return HttpResponseRedirect(reverse_lazy('crud:sale_list'))
 

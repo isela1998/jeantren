@@ -268,7 +268,7 @@ Dos anulaciones casi simultáneas pasan la comprobación `status == 2` sin bloqu
 - **Esfuerzo:** S
 
 #### BP-05 · Excepciones tragadas en reportes y PDFs
-- **Categoría:** Manejo de errores · **Severidad:** Media · **Estado:** PENDIENTE
+- **Categoría:** Manejo de errores · **Severidad:** Media · **Estado:** APLICADO (pendiente de prueba manual)
 - **Archivos:** `sale/views.py:527, 706, 733, 855, 961` y otras vistas de PDF (`except: pass`)
 - **Qué pasa:** un reporte con error devuelve datos vacíos o redirige sin avisar; los totales de caja podrían estar incompletos sin que nadie lo note. `SalesPdfView.get` imprime variables que pueden no existir (`movements` en `type == 2`).
 - **Solución:** capturar excepciones concretas, registrar y mostrar un error claro.
@@ -388,3 +388,4 @@ Orden propuesto para estabilizar:
 | BP-02 | APLICADO | 2026-10-03 | 13 campos de fecha en `models.py` usan `default=date.today` (DateField) o `default=today_str` (CharField con fecha), evaluados en cada guardado. Migración `0329_dynamic_date_defaults.py` creada a mano (solo actualiza el estado de Django, no cambia la base de datos), **pendiente de ejecutar** tras 0327 y 0328. Sin tests. |
 | BP-03 | APLICADO PARCIAL | 2026-10-03 | Aplicada solo la Parte 2: cuentas por pagar (`addDebt`, `payment`, `increase` en `debt/views.py`) con `Decimal` y `select_for_update()` en `transaction.atomic()`; la validación "el abono no puede ser mayor que la deuda" se hace dentro de la transacción. Pospuesto: convertir `datehour` (CharField) a `DateTimeField` (requiere migración de datos sobre el historial) y pasar los reportes/gráficas a `Decimal`. Sin tests. |
 | BP-04 | APLICADO | 2026-10-03 | `__str__` corregido en `Dolar`, `Client`, `DetSale`, `DetBudget`, `DetCredit` y `CashMovement` (devuelven siempre texto y no usan atributos inexistentes). Sin migración. Sin tests. |
+| BP-05 | APLICADO | 2026-10-03 | Bug encontrado y corregido: el reporte de ventas por productos (tipo 2) nunca se generaba (`movements` y `grand_total` solo existían en el tipo 1; el `except: pass` lo ocultaba). Ahora se inicializan. Las 7 vistas de PDF registran el error en el log y muestran "No se pudo generar el PDF..." en lugar de redirigir en silencio. Los auxiliares de reportes que devolvían lista vacía en silencio ahora registran la traza (mismo valor de respaldo). Se eliminaron `print` de depuración (incluida la consulta completa de caja). Los `except: pass` de totales con claves inexistentes (restos de código viejo) se dejaron igual. Sin tests. |

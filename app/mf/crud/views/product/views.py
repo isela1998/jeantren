@@ -25,6 +25,7 @@ from django.conf import settings
 from xhtml2pdf import pisa
 from datetime import date
 
+from django.contrib import messages
 import logging
 logger = logging.getLogger(__name__)
 
@@ -258,8 +259,9 @@ class InventaryPdfView(LoginRequiredMixin, ValidatePermissionMixin, TemplateView
                 link_callback=self.link_callback    
             )
             return response
-        except:
-            pass
+        except Exception as e:
+            log_error(logger, e, '[%s] error generando PDF usuario=%s', __name__, request.user)
+            messages.error(request, 'No se pudo generar el PDF. Intenta de nuevo o avisa al administrador.')
         return HttpResponseRedirect(reverse_lazy('crud:products_list'))
 
 class WholesaleListPdfView(LoginRequiredMixin, ValidatePermissionMixin, TemplateView):
