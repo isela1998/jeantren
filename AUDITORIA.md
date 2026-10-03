@@ -217,7 +217,7 @@ Dos anulaciones casi simultáneas pasan la comprobación `status == 2` sin bloqu
 - **Esfuerzo:** M
 
 #### SEG-09 · Dependencias desactualizadas y vulnerables
-- **Categoría:** Seguridad / Dependencias · **Severidad:** Alta · **Estado:** PENDIENTE
+- **Categoría:** Seguridad / Dependencias · **Severidad:** Alta · **Estado:** DESCARTADO
 - **Archivos:** `requirements.txt`
 - **Qué pasa:** Django 3.1.6 está fuera de soporte (hay varias CVE conocidas sin parche, incluidas inyecciones SQL y de directorio); `PyPDF2 1.26` junto a `pypdf`, `flake8 2.3.0`, `pep8`, `autopep8` y `legacy-cgi` están instalados en producción sin necesidad. Python 3.11 no es una versión oficialmente soportada por Django 3.1. No pude ejecutar `pip-audit` (sin instalar nada), así que la lista exacta de CVE queda por verificar.
 - **Solución:** subir a Django 4.2 LTS en pasos (3.2 → 4.2), separar `requirements-dev.txt`, quitar paquetes sin uso y ejecutar `pip-audit` en CI.
@@ -381,3 +381,4 @@ Orden propuesto para estabilizar:
 | SEG-06 | APLICADO (alcance corregido) | 2026-10-03 | Hallazgo corregido: `static/js/ajax.js` NO estaba incluido en ninguna plantilla, por lo que ninguna petición AJAX enviaba token CSRF y la exención era lo único que las hacía funcionar. Ahora `templates/home.html` (base de todas las pantallas) define `<meta name="csrf-token">` y un `$.ajaxSetup` que envía `X-CSRFToken` en toda petición no segura; se quitaron los 17 `@method_decorator(csrf_exempt)`. Riesgo: cualquier petición sin token fallará con 403. Probar una acción de escritura en cada pantalla. Sin tests. |
 | SEG-07 | DESCARTADO | 2026-10-03 | Decisión del usuario. Riesgo aceptado: el login no limita intentos y al crear/editar usuarios no se ejecutan los validadores de contraseña (se aceptan contraseñas débiles). |
 | SEG-08 | APLICADO | 2026-10-03 | Nueva `escapeHtml()` en `static/js/functions.js`; aplicada a las plantillas JS con texto de usuario (`sale/form.js`, `sale/list.js`, `credit`, `budget`, `user`, `client`, `products`) y `render: $.fn.dataTable.render.text()` en las columnas simples de texto (clientes, productos, marcas, categorías, tipos, métodos, cuentas por pagar, créditos, presupuestos, ventas, usuarios). Prueba manual sugerida: crear un cliente llamado `<b>Prueba</b>` y verificar que se ve como texto. No se tocó el servidor ni las plantillas `{{ ... | safe }}`. Sin tests. |
+| SEG-09 | DESCARTADO | 2026-10-03 | Decisión del usuario. Riesgo aceptado: Django 3.1.6 (sin soporte) y demás dependencias sin actualizar; herramientas de desarrollo siguen en `requirements.txt`. Recomendación pendiente: planear una migración a Django con soporte (5.2 LTS) como proyecto aparte y ejecutar `pip-audit`. |
