@@ -282,7 +282,7 @@ Dos anulaciones casi simultáneas pasan la comprobación `status == 2` sin bloqu
 - **Esfuerzo:** S
 
 #### BP-07 · Migraciones masivas con nombres automáticos
-- **Categoría:** Migraciones · **Severidad:** Baja · **Estado:** PENDIENTE
+- **Categoría:** Migraciones · **Severidad:** Baja · **Estado:** POSPUESTO
 - **Archivos:** `app/mf/crud/migrations/` (más de 230); `app/mf/login/migration/` (carpeta mal llamada)
 - **Qué pasa:** arranque de pruebas y despliegues lentos, historial difícil de revisar.
 - **Solución:** no tocar en producción; planear un squash controlado cuando haya tests.
@@ -390,3 +390,4 @@ Orden propuesto para estabilizar:
 | BP-04 | APLICADO | 2026-10-03 | `__str__` corregido en `Dolar`, `Client`, `DetSale`, `DetBudget`, `DetCredit` y `CashMovement` (devuelven siempre texto y no usan atributos inexistentes). Sin migración. Sin tests. |
 | BP-05 | APLICADO | 2026-10-03 | Bug encontrado y corregido: el reporte de ventas por productos (tipo 2) nunca se generaba (`movements` y `grand_total` solo existían en el tipo 1; el `except: pass` lo ocultaba). Ahora se inicializan. Las 7 vistas de PDF registran el error en el log y muestran "No se pudo generar el PDF..." en lugar de redirigir en silencio. Los auxiliares de reportes que devolvían lista vacía en silencio ahora registran la traza (mismo valor de respaldo). Se eliminaron `print` de depuración (incluida la consulta completa de caja). Los `except: pass` de totales con claves inexistentes (restos de código viejo) se dejaron igual. Sin tests. |
 | BP-06 | APLICADO PARCIAL | 2026-10-03 | `.gitignore` ampliado (`__pycache__/`, `*.py[cod]`, `.env`, `env/`, `venv/`, `staticfiles/`; se conservaron `env` y `app/manage.py`; `app/media/` NO se ignora porque el logo está versionado) y los 1.246 `.pyc` salieron del índice de git (`git rm --cached`; los archivos siguen en disco). Sin tocar `manage.py` ni los dos `Procfile`: quedan pendientes de que el usuario confirme cómo se despliega (el `manage.py` de la raíz apunta a `app.config.settings` y no coincide con la estructura; `app/manage.py` está ignorado). Sin tests. |
+| BP-07 | POSPUESTO | 2026-10-03 | Decisión del usuario. Hacer un squash de las ~330 migraciones cuando exista un entorno de pruebas con copia de la base de producción. La carpeta `app/mf/login/migration/` (sin "s") es inocua porque `login` no tiene modelos. |
