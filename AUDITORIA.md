@@ -224,7 +224,7 @@ Dos anulaciones casi simultáneas pasan la comprobación `status == 2` sin bloqu
 - **Esfuerzo:** L
 
 #### SEG-10 · Archivos subidos (media) sin almacenamiento persistente; media servida solo con `DEBUG`
-- **Categoría:** Seguridad / Configuración · **Severidad:** Media · **Estado:** PENDIENTE
+- **Categoría:** Seguridad / Configuración · **Severidad:** Media · **Estado:** DESCARTADO
 - **Archivos:** `app/config/urls.py:34-35`, `settings.py` (`MEDIA_ROOT`), plantillas PDF con `https://jeantren-86cc3b8c232c.herokuapp.com/media/img/logo/logo.png`
 - **Qué pasa:** `static()` no sirve nada con `DEBUG=False`, y el disco de Heroku es efímero, así que el logo y las imágenes de usuario se pierden en cada reinicio. La URL del logo está fija en el código.
 - **Solución:** almacenamiento externo (S3 o similar) o servir el logo como estático; URL por configuración. Validar tipo y tamaño de imagen.
@@ -382,3 +382,4 @@ Orden propuesto para estabilizar:
 | SEG-07 | DESCARTADO | 2026-10-03 | Decisión del usuario. Riesgo aceptado: el login no limita intentos y al crear/editar usuarios no se ejecutan los validadores de contraseña (se aceptan contraseñas débiles). |
 | SEG-08 | APLICADO | 2026-10-03 | Nueva `escapeHtml()` en `static/js/functions.js`; aplicada a las plantillas JS con texto de usuario (`sale/form.js`, `sale/list.js`, `credit`, `budget`, `user`, `client`, `products`) y `render: $.fn.dataTable.render.text()` en las columnas simples de texto (clientes, productos, marcas, categorías, tipos, métodos, cuentas por pagar, créditos, presupuestos, ventas, usuarios). Prueba manual sugerida: crear un cliente llamado `<b>Prueba</b>` y verificar que se ve como texto. No se tocó el servidor ni las plantillas `{{ ... | safe }}`. Sin tests. |
 | SEG-09 | DESCARTADO | 2026-10-03 | Decisión del usuario. Riesgo aceptado: Django 3.1.6 (sin soporte) y demás dependencias sin actualizar; herramientas de desarrollo siguen en `requirements.txt`. Recomendación pendiente: planear una migración a Django con soporte (5.2 LTS) como proyecto aparte y ejecutar `pip-audit`. |
+| SEG-10 | DESCARTADO | 2026-10-03 | Decisión del usuario. Riesgos aceptados: el logo se puede subir sin validar tipo/tamaño; con `DEBUG` apagado `/media/` no se sirve (el logo del login puede dejar de verse); los archivos subidos se pierden en cada reinicio/despliegue de Heroku (requiere almacenamiento externo); la URL del logo sigue escrita en las vistas de PDF. |
