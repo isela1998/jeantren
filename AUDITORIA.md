@@ -254,7 +254,7 @@ Dos anulaciones casi simultáneas pasan la comprobación `status == 2` sin bloqu
 - **Esfuerzo:** S
 
 #### BP-03 · Fechas y montos guardados como texto o `float`
-- **Categoría:** Modelo de datos · **Severidad:** Media · **Estado:** PENDIENTE
+- **Categoría:** Modelo de datos · **Severidad:** Media · **Estado:** APLICADO PARCIAL (pendiente de prueba manual)
 - **Archivos:** `models.py` (`datehour` como `CharField`); varias vistas calculan con `float` (`credit`, `product`, `sale` reportes)
 - **Qué pasa:** `datehour` no se puede ordenar ni filtrar de forma fiable; los `float` acumulan errores de redondeo en caja y reportes.
 - **Solución:** `DateTimeField` y `Decimal` en todo el cálculo monetario.
@@ -386,3 +386,4 @@ Orden propuesto para estabilizar:
 | SEG-11 | APLICADO | 2026-10-03 | `group.id == 1` / `!= 1` sustituido por `request.user.is_superuser` en borrado de movimientos de caja, eliminación de abonos y gráficas del dashboard. `ValidatePermissionMixin` sin `except:` desnudo: usuario sin grupo = sin permisos explícito; las fallas internas ya no se disfrazan de "Acceso Denegado" (ahora pueden verse como error 500, con traza en el log). `IsSuperuserMixin` devuelve una redirección real. El `delete` del crédito completo (`group != 1`) se dejó intacto a propósito (candado accidental). Sin tests. |
 | BP-01 | APLICADO PARCIAL | 2026-10-03 | Aplicada solo la alternativa pequeña: las 8 copias idénticas de `link_callback` (debt, cashMovement, credit, budget, product ×2, sale ×2) delegan en `resolve_pdf_uri()` de `crud/functions.py` (misma lógica). La refactorización a capa de servicios (`services/sales.py`, `inventory.py`) queda pospuesta para otra etapa (no es de estabilización). Prueba manual sugerida: generar una factura, el reporte de ventas y el inventario en PDF. Sin tests. |
 | BP-02 | APLICADO | 2026-10-03 | 13 campos de fecha en `models.py` usan `default=date.today` (DateField) o `default=today_str` (CharField con fecha), evaluados en cada guardado. Migración `0329_dynamic_date_defaults.py` creada a mano (solo actualiza el estado de Django, no cambia la base de datos), **pendiente de ejecutar** tras 0327 y 0328. Sin tests. |
+| BP-03 | APLICADO PARCIAL | 2026-10-03 | Aplicada solo la Parte 2: cuentas por pagar (`addDebt`, `payment`, `increase` en `debt/views.py`) con `Decimal` y `select_for_update()` en `transaction.atomic()`; la validación "el abono no puede ser mayor que la deuda" se hace dentro de la transacción. Pospuesto: convertir `datehour` (CharField) a `DateTimeField` (requiere migración de datos sobre el historial) y pasar los reportes/gráficas a `Decimal`. Sin tests. |

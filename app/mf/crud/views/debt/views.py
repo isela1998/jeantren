@@ -7,6 +7,7 @@ from django.db import transaction
 from datetime import date, datetime, timedelta
 import json
 from django.utils import timezone
+from decimal import Decimal
 
 
 from mf.crud.mixins import IsSuperuserMixin, ValidatePermissionMixin
@@ -60,7 +61,7 @@ class DebtListView(LoginRequiredMixin, ValidatePermissionMixin, ListView):
                 newDebt.name = request.POST['name']
                 newDebt.last_credit_date = request.POST['last_credit_date']
                 newDebt.datehour = dateHour.strftime('%Y-%m-%d %I:%M %p')
-                newDebt.totalDebt = float(request.POST['totalDebt'])
+                newDebt.totalDebt = Decimal(request.POST['totalDebt'])
                 newDebt.save()
 
                 newDetDebt = DetDebt()
@@ -68,38 +69,40 @@ class DebtListView(LoginRequiredMixin, ValidatePermissionMixin, ListView):
                 newDetDebt.datehour = newDebt.datehour
                 newDetDebt.debt_id = newDebt.id
                 newDetDebt.operation = '+'
-                newDetDebt.quantity = float(request.POST['totalDebt'])
+                newDetDebt.quantity = Decimal(request.POST['totalDebt'])
                 newDetDebt.description = request.POST['description']
                 newDetDebt.save()
             elif action == 'payment':
                 require_perm(request.user, 'change_debt')
                 dateHour = timezone.localtime(timezone.now())
                 datejoined = date.today().strftime('%Y-%m-%d')
-                debt = Debt.objects.get(pk=request.POST['idDebt'])
+                with transaction.atomic():
+                    debt = Debt.objects.select_for_update().get(pk=request.POST['idDebt'])
+                    payment = Decimal(request.POST['totalPayment'])
 
-                if(float(request.POST['totalPayment']) > float(debt.totalDebt)):
-                    data['error'] = 'El abono no puede ser mayor que la deuda'
-                else:
-                    with transaction.atomic():
-                        debt.totalDebt = float(debt.totalDebt) - float(request.POST['totalPayment'])
-                        debt.save()
+                    if payment > debt.totalDebt:
+                        raise UserError('El abono no puede ser mayor que la deuda')
 
-                        newDetDebt = DetDebt()
-                        newDetDebt.debt_id = debt.id
-                        newDetDebt.last_debt_date = datejoined
-                        newDetDebt.datehour = dateHour.strftime('%Y-%m-%d %I:%M %p')
-                        newDetDebt.operation = '-'
-                        newDetDebt.quantity = float(request.POST['totalPayment'])
-                        newDetDebt.description = request.POST['description']
-                        newDetDebt.save()
+                    debt.totalDebt = debt.totalDebt - payment
+                    debt.save()
+
+                    newDetDebt = DetDebt()
+                    newDetDebt.debt_id = debt.id
+                    newDetDebt.last_debt_date = datejoined
+                    newDetDebt.datehour = dateHour.strftime('%Y-%m-%d %I:%M %p')
+                    newDetDebt.operation = '-'
+                    newDetDebt.quantity = payment
+                    newDetDebt.description = request.POST['description']
+                    newDetDebt.save()
             elif action == 'increase':
                 require_perm(request.user, 'change_debt')
                 dateHour = timezone.localtime(timezone.now())
                 datejoined = date.today().strftime('%Y-%m-%d')
-                debt = Debt.objects.get(pk=request.POST['idIncreaseDebt'])
-
                 with transaction.atomic():
-                    debt.totalDebt = float(debt.totalDebt) + float(request.POST['totalPayment'])
+                    debt = Debt.objects.select_for_update().get(pk=request.POST['idIncreaseDebt'])
+                    amount = Decimal(request.POST['totalPayment'])
+
+                    debt.totalDebt = debt.totalDebt + amount
                     debt.save()
 
                     newDetDebt = DetDebt()
@@ -107,7 +110,7 @@ class DebtListView(LoginRequiredMixin, ValidatePermissionMixin, ListView):
                     newDetDebt.last_debt_date = datejoined
                     newDetDebt.datehour = dateHour.strftime('%Y-%m-%d %I:%M %p')
                     newDetDebt.operation = '+'
-                    newDetDebt.quantity = float(request.POST['totalPayment'])
+                    newDetDebt.quantity = amount
                     newDetDebt.description = request.POST['description']
                     newDetDebt.save()
             elif action == 'delete':
