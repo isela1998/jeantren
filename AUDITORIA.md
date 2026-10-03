@@ -313,7 +313,7 @@ Dos anulaciones casi simultáneas pasan la comprobación `status == 2` sin bloqu
 ### 3.5 Rendimiento y estabilidad
 
 #### REN-01 · Consultas N+1 y listados sin paginación
-- **Categoría:** Rendimiento · **Severidad:** Media · **Estado:** PENDIENTE
+- **Categoría:** Rendimiento · **Severidad:** Media · **Estado:** APLICADO PARCIAL (pendiente de prueba manual)
 - **Archivos:** `models.py` (`Sale.toJSON`, `Product.toJSON`, `Credit.toJSON`, que consultan relaciones por cada fila); `sale/views.py:44` (listado), `:811-857` (`getByProducts` llama a `toJSON()` dentro de un bucle anidado: consultas en cantidad cuadrática); `product/views.py:41-60`; `dashboard/views.py` (36 consultas por gráfico)
 - **Qué pasa:** con miles de ventas, el listado y los reportes tardan segundos o superan los 30 s de Heroku, lo que además alimenta el Escenario C.
 - **Solución:** `select_related`/`prefetch_related`, agregaciones en la base de datos y paginación del lado del servidor.
@@ -394,3 +394,4 @@ Orden propuesto para estabilizar:
 | AUT-01 | DESCARTADO | 2026-10-03 | Decisión del usuario (regla general: sin tests automáticos; las pruebas las hace el usuario manualmente). Riesgo aceptado: ningún cambio en ventas/inventario/permisos está protegido contra regresiones. Casos que convendría automatizar más adelante: venta con stock suficiente/insuficiente y rollback, anulación (una sola vez), cambio de tasa sin afectar el stock, edición de producto con stock cambiado, abonos de crédito/deuda, permisos por acción y acceso anónimo. |
 | AUT-02 | DESCARTADO | 2026-10-03 | Decisión del usuario. Riesgo aceptado: sin CI, linter ni verificación automática de migraciones/configuración; los errores se detectan al desplegar o en la prueba manual. |
 | AUT-03 | DESCARTADO | 2026-10-03 | Decisión del usuario. Riesgo aceptado y **recomendación fuerte pendiente para el usuario (no es código)**: verificar/programar respaldos de PostgreSQL en Heroku (`heroku pg:backups:schedule DATABASE_URL --at '03:00 America/Caracas' -a <app>`, y probar una restauración), configurar alertas de errores (Sentry o un complemento de logs) y un monitor de disponibilidad. No se agregó el endpoint `/health/`. |
+| REN-01 | APLICADO PARCIAL | 2026-10-03 | Precarga de relaciones (`select_related` / `Prefetch`) en los listados de ventas, productos, margen de ganancia, créditos (incluye el detalle de cada crédito) y presupuestos: de miles de consultas a un puñado, mismo resultado. `getByProducts` (reporte de ventas por productos) reescrito en una sola pasada con el mismo resultado y orden; las cantidades ahora conservan decimales reales (antes `toJSON` las redondeaba a entero). No se implementó paginación del lado del servidor ni se tocaron las gráficas del dashboard. Sin migración. Sin tests. |

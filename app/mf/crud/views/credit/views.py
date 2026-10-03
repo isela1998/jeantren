@@ -13,10 +13,10 @@ from decimal import Decimal, ROUND_HALF_UP
 from mf.crud.mixins import IsSuperuserMixin, ValidatePermissionMixin
 from django.contrib.auth.mixins import LoginRequiredMixin
 
-from mf.crud.models import Credit, DetCredit, Method_pay
+from mf.crud.models import Credit, DetCredit, DetSale, Method_pay
 from mf.crud.forms import DetCreditForm
 from mf.crud.functions import *
-from django.db.models import Q
+from django.db.models import Prefetch, Q
 
 import os
 from django.conf import settings
@@ -28,6 +28,22 @@ from django.contrib.staticfiles import finders
 from django.contrib import messages
 import logging
 logger = logging.getLogger(__name__)
+
+def _det_credit_relations(qs):
+    """Precarga las relaciones que usa DetCredit.toJSON() (evita consultas N+1)."""
+    return qs.select_related(
+        'method_pay', 'sale__client', 'sale__method_pay', 'sale__method_pay1', 'sale__method_pay2'
+    ).prefetch_related(
+        Prefetch('sale__detsale_set', queryset=DetSale.objects.select_related('prod__category', 'prod__type_product'))
+    )
+
+
+def _credit_relations(qs):
+    """Precarga las relaciones que usa Credit.toJSON() (evita consultas N+1)."""
+    return qs.select_related('client').prefetch_related(
+        Prefetch('detcredit_set', queryset=_det_credit_relations(DetCredit.objects.all()))
+    )
+
 
 class CreditListView(LoginRequiredMixin, ValidatePermissionMixin, ListView):
     model = Credit
@@ -52,33 +68,33 @@ class CreditListView(LoginRequiredMixin, ValidatePermissionMixin, ListView):
                 
                 if all == 0:
                     if include == 0:
-                        for i in Credit.objects.filter(last_credit_date__gte=request.POST['start'], last_credit_date__lte=request.POST['end']).exclude(totalDebt__lte=0):
+                        for i in _credit_relations(Credit.objects.filter(last_credit_date__gte=request.POST['start'], last_credit_date__lte=request.POST['end']).exclude(totalDebt__lte=0)):
                             item = i.toJSON()
                             item['dl'] = float(dl_value)
                             item['totalDebtBs'] = round(float(item['totalDebt']) * float(dl_value), 2)
                             data.append(item)
                     if include == 1:
-                        for i in Credit.objects.filter(last_credit_date__gte=request.POST['start'], last_credit_date__lte=request.POST['end']):
+                        for i in _credit_relations(Credit.objects.filter(last_credit_date__gte=request.POST['start'], last_credit_date__lte=request.POST['end'])):
                             item = i.toJSON()
                             item['dl'] = float(dl_value)
                             item['totalDebtBs'] = round(float(item['totalDebt']) * float(dl_value), 2)
                             data.append(item)
                 if all == 1:
                     if include == 0:
-                        for i in Credit.objects.filter(totalDebt__gt=0):
+                        for i in _credit_relations(Credit.objects.filter(totalDebt__gt=0)):
                             item = i.toJSON()
                             item['dl'] = float(dl_value)
                             item['totalDebtBs'] = round(float(item['totalDebt']) * float(dl_value), 2)
                             data.append(item)
                     if include == 1:
-                         for i in Credit.objects.all():
+                         for i in _credit_relations(Credit.objects.all()):
                             item = i.toJSON()
                             item['dl'] = float(dl_value)
                             item['totalDebtBs'] = round(float(item['totalDebt']) * float(dl_value), 2)
                             data.append(item)
             elif action == 'searchdata2':
                 data = []
-                for i in DetCredit.objects.filter(credit__id=request.POST['id']).exclude(status=0):
+                for i in _det_credit_relations(DetCredit.objects.filter(credit__id=request.POST['id']).exclude(status=0)):
                     item = i.toJSON()
                     data.append(item)
             elif action == 'payment':

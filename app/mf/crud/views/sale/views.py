@@ -15,7 +15,7 @@ from django.contrib.auth.mixins import LoginRequiredMixin
 from mf.crud.models import Product, Sale, Credit, DetCredit, Budget, DetSale, DetBudget, Client, Method_pay, Dolar, CashMovement
 from mf.crud.forms import SaleForm, ClientForm, MethodPayForm, ProductForm, CashMovementForm
 from mf.crud.functions import *
-from django.db.models import F, Q
+from django.db.models import F, Prefetch, Q
 
 import os
 from django.conf import settings
@@ -48,7 +48,12 @@ class SaleListView(LoginRequiredMixin, ValidatePermissionMixin, ListView):
             action = request.POST['action']
             if action == 'searchdata':
                 data = []
-                for i in Sale.objects.using(db).filter(datejoined__gte=request.POST['start'], datejoined__lte=request.POST['end']):
+                sales_qs = Sale.objects.using(db).filter(
+                    datejoined__gte=request.POST['start'], datejoined__lte=request.POST['end']
+                ).select_related('client', 'method_pay', 'method_pay1', 'method_pay2').prefetch_related(
+                    Prefetch('detsale_set', queryset=DetSale.objects.select_related('prod__category', 'prod__type_product'))
+                )
+                for i in sales_qs:
                     item = i.toJSON()
                     if(i.status == 0):
                         css = 'badge badge-success text-dark pointer-1'
@@ -776,51 +781,38 @@ class SalesPdfView(LoginRequiredMixin, ValidatePermissionMixin, ListView):
     def getByProducts(self, start, end):
         data = []
         try:
-            allSales = DetSale.objects.filter(sale__datejoined__gte=start, sale__datejoined__lte=end).exclude(sale__status=2)
-            
-            codes = []
-            for i in allSales:
-                item = i.toJSON()
-                code = {
-                    'code': item['prod']['code']
-                }
-                if not code in codes:
-                    codes.append(code)
+            allSales = DetSale.objects.filter(
+                sale__datejoined__gte=start, sale__datejoined__lte=end
+            ).exclude(sale__status=2).select_related('prod__type_product')
 
-            totalGeneral = 0
-            quantityGeneral = 0
-            for i in codes:
-                quantity = 0
-                prod = 'details'
-                price = 0
-                total = 0
-                for sale in allSales:
-                    s = sale.toJSON()
-                    if s['prod']['code'] == i['code']:
-                        quantity += float(s['quantity'])
-                        prod = s['prod']['product'] + ' ' + s['prod']['type_product']['name']
-                        price = float(s['prod']['price_dl'])
-                        cost = float(s['prod']['cost'])
-                        gain = float(s['prod']['price_dl']) - float(s['prod']['cost'])
-                        totalQuantity = float(price) * float(s['quantity'])
-                        total += totalQuantity
-                    else:
-                        pass
-                product = {
-                    'code': i['code'],
-                    'quantity': quantity,
-                    'prod': prod,
-                    'cost': cost,
-                    'price': price,
-                    'total_dl': price * quantity,
-                    'gain': (price - cost) * quantity,
-                    'total': total,
-                }
-                data.append(product)
+            # Una sola pasada: acumula por código de producto (en orden de aparición)
+            acc = {}
+            for d in allSales:
+                p = d.prod
+                qty = float(d.quantity)
+                price = float(p.price_dl)
+                row = acc.setdefault(p.code, {'quantity': 0.0, 'total': 0.0})
+                row['quantity'] += qty
+                row['prod'] = p.product + ' ' + p.type_product.name
+                row['price'] = price
+                row['cost'] = float(p.cost)
+                row['total'] += price * qty
+
+            for code, row in acc.items():
+                data.append({
+                    'code': code,
+                    'quantity': row['quantity'],
+                    'prod': row['prod'],
+                    'cost': row['cost'],
+                    'price': row['price'],
+                    'total_dl': row['price'] * row['quantity'],
+                    'gain': (row['price'] - row['cost']) * row['quantity'],
+                    'total': row['total'],
+                })
         except Exception:
             logger.exception('[%s] error armando datos del reporte', __name__)
         return data
-    
+
     # @pdf_decorator(pdfname='new_filename.pdf')
     def get(self, request, *args, **kwargs):
         try:

@@ -37,7 +37,7 @@ class GainMaginListView(LoginRequiredMixin, ValidatePermissionMixin, TemplateVie
             action = request.POST['action']
             if action == 'searchdata':
                 data = []
-                for i in Product.objects.exclude(cost__lte=0.00).exclude(status=0):
+                for i in Product.objects.select_related('category', 'type_product').exclude(cost__lte=0.00).exclude(status=0):
                     item = i.toJSON()
                     item['gainU'] = float(item['price_dl']) - float(item['cost'])
                     item['gain'] = (float(item['price_dl']) - float(item['cost'])) * float(item['quantity'])

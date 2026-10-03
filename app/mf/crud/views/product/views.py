@@ -48,7 +48,7 @@ class ProductListView(LoginRequiredMixin, ValidatePermissionMixin, TemplateView)
                 minValue = request.POST['minValue']
 
                 if low == '0':
-                    for i in Product.objects.exclude(status=0):
+                    for i in Product.objects.select_related('category', 'type_product').exclude(status=0):
                         item = i.toJSON()
                         try:
                             css = 'badge color2 fill-available text-light pointer-1'
@@ -59,7 +59,7 @@ class ProductListView(LoginRequiredMixin, ValidatePermissionMixin, TemplateView)
                         except Exception as e:
                             data['error'] = error_message(e)  
                 else:
-                    for i in Product.objects.filter(quantity__lte=minValue).exclude(status=0):
+                    for i in Product.objects.select_related('category', 'type_product').filter(quantity__lte=minValue).exclude(status=0):
                         item = i.toJSON()
                         try:
                             item['css'] = 'badge color1 fill-available text-light pointer-1'

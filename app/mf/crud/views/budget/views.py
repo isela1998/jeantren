@@ -14,7 +14,7 @@ from django.contrib.auth.mixins import LoginRequiredMixin
 
 from mf.crud.models import Budget, DetBudget
 from mf.crud.functions import *
-from django.db.models import Q
+from django.db.models import Prefetch, Q
 
 import os
 from django.conf import settings
@@ -43,7 +43,10 @@ class BudgetListView(LoginRequiredMixin, ValidatePermissionMixin, ListView):
             action = request.POST['action']
             if action == 'searchdata':
                 data = []
-                for i in Budget.objects.using(db).all():
+                budgets_qs = Budget.objects.using(db).select_related('client').prefetch_related(
+                    Prefetch('detbudget_set', queryset=DetBudget.objects.select_related('prod__category', 'prod__type_product'))
+                )
+                for i in budgets_qs:
                     item = i.toJSON()
                     data.append(item)
             elif action == 'delete':
