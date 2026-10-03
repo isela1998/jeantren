@@ -11,6 +11,9 @@ from mf.models import BaseModel
 from django.utils.dateparse import parse_datetime
 import pytz
 
+def today_str():
+    return date.today().strftime('%Y-%m-%d')
+
 IDENTITY_CHOICES = [
     ('V', 'V'),
     ('J', 'J'),
@@ -37,7 +40,7 @@ TIPO_CHOICES = [
 class Permisology(models.Model):
     name = models.CharField(max_length=255, verbose_name='Permiso')
     description = models.CharField(max_length=255, verbose_name='Descripción')
-    day = models.DateField(max_length=50, default=date.today().strftime('%Y-%m-%d'), verbose_name='Fecha de pago')
+    day = models.DateField(max_length=50, default=date.today, verbose_name='Fecha de pago')
     color = models.CharField(max_length=250, default='#007bff', verbose_name='Color')
 
     def __str__(self):
@@ -83,7 +86,7 @@ class CompanyInfo(models.Model):
 class Eventos(models.Model):
     name = models.CharField(max_length=255, verbose_name='Evento')
     description = models.CharField(max_length=255, verbose_name='Descripción')
-    day = models.DateField(max_length=50, default=date.today().strftime('%Y-%m-%d'), verbose_name='Fecha')
+    day = models.DateField(max_length=50, default=date.today, verbose_name='Fecha')
     color = models.CharField(max_length=250, default='#007bff', verbose_name='Color')
 
     def __str__(self):
@@ -233,8 +236,8 @@ class Method_pay(models.Model):
 class Sale(models.Model):
     user = models.CharField(max_length=255, default='NA', verbose_name="Vendedor")
     client = models.ForeignKey(Client, on_delete=models.PROTECT)
-    datejoined = models.DateField(max_length=10, default=date.today().strftime('%Y-%m-%d'), verbose_name="Fecha")
-    datehour = models.CharField(default=date.today().strftime('%Y-%m-%d'), max_length=30, verbose_name="Fecha")
+    datejoined = models.DateField(max_length=10, default=date.today, verbose_name="Fecha")
+    datehour = models.CharField(default=today_str, max_length=30, verbose_name="Fecha")
     invoice_number = models.CharField(max_length=255, default='00000000', verbose_name="Nº Factura")
     control_number = models.CharField(max_length=255, default='00000000', verbose_name="Nº de Control")
     subtotal = models.DecimalField(default=0.00, max_digits=30, decimal_places=2, verbose_name="Subtotal $")
@@ -310,8 +313,8 @@ class DetSale(models.Model):
 
 class Credit(models.Model):
     client = models.ForeignKey(Client, on_delete=models.PROTECT)
-    last_credit_date = models.DateField(max_length=10, default=date.today().strftime('%Y-%m-%d'), verbose_name="Fecha")
-    datehour = models.CharField(default=date.today().strftime('%Y-%m-%d'), max_length=30, verbose_name="Fecha")
+    last_credit_date = models.DateField(max_length=10, default=date.today, verbose_name="Fecha")
+    datehour = models.CharField(default=today_str, max_length=30, verbose_name="Fecha")
     totalDebt = models.DecimalField(default=0.00, max_digits=30, decimal_places=2)
 
     def __str__(self):
@@ -332,8 +335,8 @@ class Credit(models.Model):
 class DetCredit(models.Model):
     credit = models.ForeignKey(Credit, on_delete=models.CASCADE)
     sale = models.ForeignKey(Sale, on_delete=models.PROTECT, null=True, blank=True)
-    last_credit_date = models.DateField(max_length=10, default=date.today().strftime('%Y-%m-%d'), verbose_name="Fecha")
-    datehour = models.CharField(default=date.today().strftime('%Y-%m-%d'), max_length=30, verbose_name="Fecha y Hora")
+    last_credit_date = models.DateField(max_length=10, default=date.today, verbose_name="Fecha")
+    datehour = models.CharField(default=today_str, max_length=30, verbose_name="Fecha y Hora")
     operation = models.CharField(max_length=2, default="+", verbose_name='Operación')
     method_pay = models.ForeignKey(Method_pay, on_delete=models.PROTECT, verbose_name="Método de pago")
     quantity = models.DecimalField(default=0.00, max_digits=30, decimal_places=2, verbose_name='Cantidad')
@@ -362,7 +365,7 @@ class Budget(models.Model):
     user = models.CharField(max_length=255, default='NA', verbose_name="Vendedor")
     budget_number = models.CharField(max_length=255, default='00000000', verbose_name="Presupuesto Nº")
     client = models.ForeignKey(Client, on_delete=models.PROTECT)
-    datejoined = models.DateField(max_length=10, default=date.today().strftime('%Y-%m-%d'), verbose_name="Fecha")
+    datejoined = models.DateField(max_length=10, default=date.today, verbose_name="Fecha")
     subtotal = models.DecimalField(default=0.00, max_digits=30, decimal_places=2, verbose_name="Subtotal $")
     discount = models.DecimalField(default=0.00, max_digits=30, decimal_places=2, verbose_name="Descuento $")
     iva = models.DecimalField(default=0.00, max_digits=30, decimal_places=2, verbose_name="IVA 16%")
@@ -418,8 +421,8 @@ class DetBudget(models.Model):
 class Debt(models.Model):
     name = models.CharField(max_length=255, verbose_name="Nombre/Razón Social")
     description = models.CharField(max_length=255, verbose_name='Descripción')
-    last_credit_date = models.DateField(max_length=10, default=date.today().strftime('%Y-%m-%d'), verbose_name="Fecha")
-    datehour = models.CharField(default=date.today().strftime('%Y-%m-%d'), max_length=30, verbose_name="Fecha")
+    last_credit_date = models.DateField(max_length=10, default=date.today, verbose_name="Fecha")
+    datehour = models.CharField(default=today_str, max_length=30, verbose_name="Fecha")
     totalDebt = models.DecimalField(default=0.00, max_digits=30, decimal_places=2, verbose_name="Total $")
 
     def __str__(self):
@@ -438,8 +441,8 @@ class Debt(models.Model):
 
 class DetDebt(models.Model):
     debt = models.ForeignKey(Debt, on_delete=models.CASCADE)
-    last_debt_date = models.DateField(max_length=10, default=date.today().strftime('%Y-%m-%d'), verbose_name="Fecha")
-    datehour = models.CharField(default=date.today().strftime('%Y-%m-%d'), max_length=30, verbose_name="Fecha y Hora")
+    last_debt_date = models.DateField(max_length=10, default=date.today, verbose_name="Fecha")
+    datehour = models.CharField(default=today_str, max_length=30, verbose_name="Fecha y Hora")
     operation = models.CharField(max_length=2, default="+", verbose_name='Operación')
     quantity = models.DecimalField(default=0.00, max_digits=30, decimal_places=2, verbose_name='Cantidad')
     description = models.CharField(max_length=255, verbose_name='Descripción')
