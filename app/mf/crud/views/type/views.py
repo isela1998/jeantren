@@ -11,6 +11,9 @@ from mf.crud.forms import TypeProductForm
 from mf.crud.models import Type_product
 from mf.crud.functions import *
 
+import logging
+logger = logging.getLogger(__name__)
+
 class TypeListView(LoginRequiredMixin, ValidatePermissionMixin, TemplateView):
     template_name = 'type/list.html'
     permission_required = 'view_type_product', 'add_type_product', 'change_type_product', 'delete_type_product'
@@ -45,6 +48,7 @@ class TypeListView(LoginRequiredMixin, ValidatePermissionMixin, TemplateView):
             else:
                 data['error'] = 'Ha ocurrido un error'
         except Exception as e:
+            logger.exception('[%s] error en acción=%s usuario=%s', __name__, request.POST.get('action'), request.user)
             data['error'] = str(e)
         return JsonResponse(data, safe=False)
 

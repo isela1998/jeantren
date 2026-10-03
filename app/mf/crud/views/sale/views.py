@@ -24,6 +24,9 @@ from xhtml2pdf import pisa
 # from django_xhtml2pdf.utils import pdf_decorator
 from django.contrib.staticfiles import finders
 
+import logging
+logger = logging.getLogger(__name__)
+
 class SaleListView(LoginRequiredMixin, ValidatePermissionMixin, ListView):
     model = Sale
     template_name = 'sale/list.html'
@@ -78,9 +81,12 @@ class SaleListView(LoginRequiredMixin, ValidatePermissionMixin, ListView):
 
                     sale.status = 2
                     sale.save(using=db)
+                logger.info('[sale.return] OK venta=%s factura=%s usuario=%s',
+                            sale.id, sale.invoice_number, request.user)
             else:
                 data['error'] = 'Ha ocurrido un error'
         except Exception as e:
+            logger.exception('[%s] error en acción=%s usuario=%s', __name__, request.POST.get('action'), request.user)
             data['error'] = str(e)
         return JsonResponse(data, safe=False)
 
@@ -234,6 +240,7 @@ class SaleCreateView(CreateView, LoginRequiredMixin, ValidatePermissionMixin):
                             'id': sale.id,
                         }
                 except Exception as e:
+                    logger.exception('[sale.addBudget] usuario=%s', request.user)
                     data = {
                         'error': str(e)
                     }
@@ -406,8 +413,12 @@ class SaleCreateView(CreateView, LoginRequiredMixin, ValidatePermissionMixin):
                     det.save(using=db)
                     
             data = { 'id': sale.id }
+            logger.info('[sale.add] OK venta=%s factura=%s usuario=%s productos=%s',
+                        sale.id, sale.invoice_number, requestUser.username, len(sales['products']))
 
         except Exception as e:
+            logger.exception('[sale.add] FALLÓ usuario=%s cliente=%s payload=%s',
+                             requestUser.username, clientId, str(sales)[:1000])
             data = {
                 'error': str(e)
             }

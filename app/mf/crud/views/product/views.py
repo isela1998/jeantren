@@ -25,6 +25,9 @@ from django.conf import settings
 from xhtml2pdf import pisa
 from datetime import date
 
+import logging
+logger = logging.getLogger(__name__)
+
 class ProductListView(LoginRequiredMixin, ValidatePermissionMixin, TemplateView):
     template_name = 'product/list.html'
     permission_required = 'view_product'
@@ -191,6 +194,7 @@ class ProductListView(LoginRequiredMixin, ValidatePermissionMixin, TemplateView)
             else:
                 data['error'] = "Ha ocurrido un error"
         except Exception as e:
+            logger.exception('[%s] error en acción=%s usuario=%s', __name__, request.POST.get('action'), request.user)
             data['error'] = str(e)
         return JsonResponse(data, safe=False)
 

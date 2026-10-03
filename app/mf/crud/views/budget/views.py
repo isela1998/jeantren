@@ -23,6 +23,9 @@ from xhtml2pdf import pisa
 # from django_xhtml2pdf.utils import pdf_decorator
 from django.contrib.staticfiles import finders
 
+import logging
+logger = logging.getLogger(__name__)
+
 class BudgetListView(LoginRequiredMixin, ValidatePermissionMixin, ListView):
     model = Budget
     template_name = 'budget/list.html'
@@ -48,6 +51,7 @@ class BudgetListView(LoginRequiredMixin, ValidatePermissionMixin, ListView):
             else:
                 data['error'] = 'Ha ocurrido un error'
         except Exception as e:
+            logger.exception('[%s] error en acción=%s usuario=%s', __name__, request.POST.get('action'), request.user)
             data['error'] = str(e)
         return JsonResponse(data, safe=False)
 

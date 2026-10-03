@@ -14,6 +14,9 @@ from mf.crud.forms import EventosForm
 from mf.crud.models import Eventos
 from mf.crud.functions import *
 
+import logging
+logger = logging.getLogger(__name__)
+
 
 class EventosListView(LoginRequiredMixin, ValidatePermissionMixin, TemplateView):
     template_name = 'calendar/calendar.html'
@@ -75,6 +78,7 @@ class EventosListView(LoginRequiredMixin, ValidatePermissionMixin, TemplateView)
             else:
                 data['error'] = "Ha ocurrido un error"
         except Exception as e:
+            logger.exception('[%s] error en acción=%s usuario=%s', __name__, request.POST.get('action'), request.user)
             data['error'] = str(e)
         return JsonResponse(data, safe=False)
 

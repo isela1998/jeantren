@@ -94,7 +94,7 @@ Dos anulaciones casi simultáneas pasan la comprobación `status == 2` sin bloqu
 - **Esfuerzo:** M
 
 #### VI-07 · Sin logging: los fallos de una venta no dejan rastro
-- **Categoría:** Trazabilidad · **Severidad:** Alta · **Estado:** PENDIENTE
+- **Categoría:** Trazabilidad · **Severidad:** Alta · **Estado:** APLICADO (pendiente de prueba manual)
 - **Archivos:** `app/mf/crud/views/sale/views.py:292-294, 413-416` y resto de vistas (13 `print`, 0 usos de `logging`)
 - **Qué pasa:** las excepciones se convierten en `data['error'] = str(e)` sin registrar traza ni contexto (usuario, productos, factura).
 - **Solución:** `logging.getLogger(__name__).exception(...)` con usuario, id de operación y productos; mensaje genérico para el usuario; configurar `LOGGING` a consola.
@@ -364,3 +364,4 @@ Orden propuesto para estabilizar:
 | VI-04 | APLICADO | 2026-10-03 | La anulación bloquea la venta con `select_for_update`, revalida `status` dentro de la transacción y devuelve el stock con `F()`. Sin tests. |
 | VI-03 | DESCARTADO | 2026-10-03 | Decisión del usuario: la venta duplicada queda en el historial y se puede anular manualmente (la anulación devuelve stock y revierte crédito; las anuladas se excluyen de los reportes). Riesgo aceptado: si nadie nota el duplicado, stock y caja quedan descontados dos veces; la factura anulada consume número. Mitigación operativa: revisar el listado antes de reintentar una venta que dio error. |
 | VI-06 | DESCARTADO | 2026-10-03 | Decisión del usuario. Riesgo aceptado: sigue sin haber historial de movimientos de stock; investigar una diferencia dependerá de las ventas (`DetSale`) y de los logs de VI-07. |
+| VI-07 | APLICADO | 2026-10-03 | `LOGGING` a consola para el logger `mf` (al final de `settings.py`). `logger.exception` en el `except` de `post` de 16 vistas (incluye contexto de usuario/acción); en `addSale` registra usuario, cliente y payload al fallar, y una línea INFO al guardar la venta; la anulación registra INFO al completarse. Mensajes al usuario sin cambios (VI-15). `user/forms.py` y los `except` internos de reportes/PDF quedan sin tocar. Sin tests. |

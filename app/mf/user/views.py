@@ -16,6 +16,9 @@ from mf.crud.functions import *
 
 from mf.user.models import User
 
+import logging
+logger = logging.getLogger(__name__)
+
 class UserListView(LoginRequiredMixin, TemplateView):
     model = User
     template_name = 'user/list.html'
@@ -74,6 +77,7 @@ class UserListView(LoginRequiredMixin, TemplateView):
             else:
                 data['error'] = 'Ha ocurrido un error'
         except Exception as e:
+            logger.exception('[%s] error en acción=%s usuario=%s', __name__, request.POST.get('action'), request.user)
             data['error'] = str(e)
         return JsonResponse(data, safe=False)
 

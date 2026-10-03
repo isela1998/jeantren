@@ -14,6 +14,9 @@ from mf.crud.functions import *
 from config.settings import MEDIA_URL
 from django.conf import settings
 
+import logging
+logger = logging.getLogger(__name__)
+
 
 class CompanyInfoView(LoginRequiredMixin, ValidatePermissionMixin, TemplateView):
     template_name = 'companyInfo/list.html'
@@ -55,6 +58,7 @@ class CompanyInfoView(LoginRequiredMixin, ValidatePermissionMixin, TemplateView)
             else:
                 data['error'] = 'Ha ocurrido un error'
         except Exception as e:
+            logger.exception('[%s] error en acción=%s usuario=%s', __name__, request.POST.get('action'), request.user)
             data['error'] = str(e)
         return JsonResponse(data, safe=False)
 

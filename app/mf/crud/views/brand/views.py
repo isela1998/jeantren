@@ -13,6 +13,9 @@ from mf.crud.models import Brand, Dolar
 from mf.crud.forms import BrandForm
 from mf.crud.functions import *
 
+import logging
+logger = logging.getLogger(__name__)
+
 class BrandListView(LoginRequiredMixin, ValidatePermissionMixin, TemplateView):
     template_name = 'brand/list.html'
     permission_required = 'view_brand', 'add_brand', 'change_brand', 'delete_brand'
@@ -47,6 +50,7 @@ class BrandListView(LoginRequiredMixin, ValidatePermissionMixin, TemplateView):
             else:
                 data['error'] = 'Ha ocurrido un error'
         except Exception as e:
+            logger.exception('[%s] error en acción=%s usuario=%s', __name__, request.POST.get('action'), request.user)
             data['error'] = str(e)
         return JsonResponse(data, safe=False)
 

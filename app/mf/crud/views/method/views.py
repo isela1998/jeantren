@@ -11,6 +11,9 @@ from mf.crud.models import Method_pay
 from mf.crud.forms import MethodPayForm
 from mf.crud.functions import *
 
+import logging
+logger = logging.getLogger(__name__)
+
 class MethodListView(LoginRequiredMixin, ValidatePermissionMixin, TemplateView):
     template_name = 'method/list.html'
     permission_required = 'view_method_pay', 'add_method_pay', 'change_method_pay', 'delete_method_pay'
@@ -51,6 +54,7 @@ class MethodListView(LoginRequiredMixin, ValidatePermissionMixin, TemplateView):
             else:
                 data['error'] = 'Ha ocurrido un error'
         except Exception as e:
+            logger.exception('[%s] error en acción=%s usuario=%s', __name__, request.POST.get('action'), request.user)
             data['error'] = str(e)
         return JsonResponse(data, safe=False)
 

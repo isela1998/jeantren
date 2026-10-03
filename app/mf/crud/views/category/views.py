@@ -13,6 +13,9 @@ from mf.crud.models import Category, Dolar
 from mf.crud.forms import CategoryForm
 from mf.crud.functions import *
 
+import logging
+logger = logging.getLogger(__name__)
+
 class CategoryListView(LoginRequiredMixin, ValidatePermissionMixin, TemplateView):
     template_name = 'category/list.html'
     permission_required = 'view_category', 'add_category', 'change_category', 'delete_category'
@@ -47,6 +50,7 @@ class CategoryListView(LoginRequiredMixin, ValidatePermissionMixin, TemplateView
             else:
                 data['error'] = 'Ha ocurrido un error'
         except Exception as e:
+            logger.exception('[%s] error en acción=%s usuario=%s', __name__, request.POST.get('action'), request.user)
             data['error'] = str(e)
         return JsonResponse(data, safe=False)
 
