@@ -87,7 +87,7 @@ Dos anulaciones casi simultáneas pasan la comprobación `status == 2` sin bloqu
 - **Esfuerzo:** S
 
 #### VI-06 · No existe histórico de movimientos de inventario
-- **Categoría:** Trazabilidad · **Severidad:** Alta · **Estado:** PENDIENTE
+- **Categoría:** Trazabilidad · **Severidad:** Alta · **Estado:** DESCARTADO
 - **Archivos:** `app/mf/crud/models.py` (`Product`), `product/views.py`
 - **Qué pasa:** el stock es un solo número que se sobrescribe. Entradas, ajustes, ventas y anulaciones no dejan rastro (quién, cuándo, cuánto, stock antes y después). Hoy, si una venta no descontó, no hay forma de comprobarlo ni de reconstruir el stock correcto.
 - **Solución:** tabla `InventoryMovement` (producto, delta, stock resultante, tipo, referencia a venta o usuario, fecha), escrita dentro de las mismas transacciones que mueven stock. Esto es endurecimiento para auditar, no una funcionalidad nueva de negocio.
@@ -363,3 +363,4 @@ Orden propuesto para estabilizar:
 | VI-05 | APLICADO | 2026-10-03 | `IncreaseProduct` suma con `F()` + `Decimal` en un solo UPDATE; `delete` bloquea la fila y guarda solo `code` y `status`. Sin tests. |
 | VI-04 | APLICADO | 2026-10-03 | La anulación bloquea la venta con `select_for_update`, revalida `status` dentro de la transacción y devuelve el stock con `F()`. Sin tests. |
 | VI-03 | DESCARTADO | 2026-10-03 | Decisión del usuario: la venta duplicada queda en el historial y se puede anular manualmente (la anulación devuelve stock y revierte crédito; las anuladas se excluyen de los reportes). Riesgo aceptado: si nadie nota el duplicado, stock y caja quedan descontados dos veces; la factura anulada consume número. Mitigación operativa: revisar el listado antes de reintentar una venta que dio error. |
+| VI-06 | DESCARTADO | 2026-10-03 | Decisión del usuario. Riesgo aceptado: sigue sin haber historial de movimientos de stock; investigar una diferencia dependerá de las ventas (`DetSale`) y de los logs de VI-07. |
