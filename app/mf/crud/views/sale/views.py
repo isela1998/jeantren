@@ -117,7 +117,7 @@ class SaleListView(LoginRequiredMixin, ValidatePermissionMixin, ListView):
         context['q_events'] = get_q_events_today()
         return context
 
-class SaleCreateView(CreateView, LoginRequiredMixin, ValidatePermissionMixin):
+class SaleCreateView(LoginRequiredMixin, ValidatePermissionMixin, CreateView):
     model = Sale
     form_class = SaleForm
     template_name = 'sale/create.html'
