@@ -73,7 +73,7 @@ Dos anulaciones casi simultáneas pasan la comprobación `status == 2` sin bloqu
 - **Esfuerzo:** M
 
 #### VI-04 · Anulación sin bloqueo: doble devolución de stock
-- **Categoría:** Inventario / Concurrencia · **Severidad:** Alta · **Estado:** PENDIENTE
+- **Categoría:** Inventario / Concurrencia · **Severidad:** Alta · **Estado:** APLICADO (pendiente de prueba manual)
 - **Archivos:** `app/mf/crud/views/sale/views.py:58-83`
 - **Qué pasa:** `sale.status` se lee fuera de la transacción y sin `select_for_update`. Dos peticiones simultáneas devuelven el stock dos veces. Además suma con `float`, por producto, leyendo y guardando.
 - **Solución:** dentro de `atomic()`, `Sale.objects.select_for_update().get(...)`, volver a comprobar el estado y devolver stock con `F('quantity') + cantidad`.
@@ -361,3 +361,4 @@ Orden propuesto para estabilizar:
 | VI-01 | APLICADO | 2026-10-03 | `update_prices` ahora es un único `UPDATE` de `price_bs` con `F()`; la actualización de la tasa y de los precios va en la misma transacción con `select_for_update` sobre `Dolar`. Sin tests. Prueba manual sugerida: cambiar la tasa mientras se registra una venta y verificar que el stock no vuelva atrás; revisar `price_bs` de varios productos. |
 | VI-02 | APLICADO (opción B) | 2026-10-03 | `edit` bloquea la fila y solo cambia el stock si el usuario lo modificó y el stock en base de datos sigue igual al que vio; si no, rechaza con mensaje. `list.js` envía `quantity_original`. Sin tests. |
 | VI-05 | APLICADO | 2026-10-03 | `IncreaseProduct` suma con `F()` + `Decimal` en un solo UPDATE; `delete` bloquea la fila y guarda solo `code` y `status`. Sin tests. |
+| VI-04 | APLICADO | 2026-10-03 | La anulación bloquea la venta con `select_for_update`, revalida `status` dentro de la transacción y devuelve el stock con `F()`. Sin tests. |

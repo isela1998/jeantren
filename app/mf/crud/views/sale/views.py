@@ -15,7 +15,7 @@ from django.contrib.auth.mixins import LoginRequiredMixin
 from mf.crud.models import Product, Sale, Credit, DetCredit, Budget, DetSale, DetBudget, Client, Method_pay, Dolar, CashMovement
 from mf.crud.forms import SaleForm, ClientForm, MethodPayForm, ProductForm, CashMovementForm
 from mf.crud.functions import *
-from django.db.models import Q
+from django.db.models import F, Q
 
 import os
 from django.conf import settings
@@ -56,31 +56,28 @@ class SaleListView(LoginRequiredMixin, ValidatePermissionMixin, ListView):
                     item['css'] = css
                     data.append(item)
             elif action == 'return':
-                datejoined = date.today().strftime('%Y-%m-%d')
-                sale = Sale.objects.using(db).get(pk=request.POST['id'])
-                
-                if sale.status == 2:
-                    data['error'] = 'Ya esta venta fue anulada anteriormente'
-                else:
-                    with transaction.atomic(using=db):
-                        det = DetSale.objects.using(db).filter(sale_id=request.POST['id'])
-                        for i in det:
-                            pw = Product.objects.using(db).get(pk=i.prod_id)
-                            pw.quantity = float(pw.quantity) + float(i.quantity)
-                            pw.save(using=db)
-                            
-                        if sale.type_sale == 'Crédito':
-                            det_credits = DetCredit.objects.using(db).filter(sale=sale)
-                                
-                            for dc in det_credits:
-                                credit_header = dc.credit
-                                credit_header.totalDebt -= dc.quantity
-                                credit_header.save(using=db)
-                                    
-                                dc.delete(using=db)
+                with transaction.atomic(using=db):
+                    sale = Sale.objects.using(db).select_for_update().get(pk=request.POST['id'])
+                    if sale.status == 2:
+                        raise Exception('Ya esta venta fue anulada anteriormente')
 
-                        sale.status = 2
-                        sale.save(using=db)
+                    for i in DetSale.objects.using(db).filter(sale_id=sale.id):
+                        Product.objects.using(db).filter(pk=i.prod_id).update(
+                            quantity=F('quantity') + i.quantity
+                        )
+
+                    if sale.type_sale == 'Crédito':
+                        det_credits = DetCredit.objects.using(db).filter(sale=sale)
+
+                        for dc in det_credits:
+                            credit_header = dc.credit
+                            credit_header.totalDebt -= dc.quantity
+                            credit_header.save(using=db)
+
+                            dc.delete(using=db)
+
+                    sale.status = 2
+                    sale.save(using=db)
             else:
                 data['error'] = 'Ha ocurrido un error'
         except Exception as e:
