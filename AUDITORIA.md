@@ -101,7 +101,7 @@ Dos anulaciones casi simultáneas pasan la comprobación `status == 2` sin bloqu
 - **Esfuerzo:** S
 
 #### VI-08 · Número de factura sin garantía de unicidad
-- **Categoría:** Ventas / Integridad · **Severidad:** Alta · **Estado:** PENDIENTE
+- **Categoría:** Ventas / Integridad · **Severidad:** Alta · **Estado:** APLICADO (pendiente de prueba manual)
 - **Archivos:** `app/mf/crud/views/sale/views.py:426-434`; `app/mf/crud/models.py` (`Sale.invoice_number`, sin `unique`)
 - **Qué pasa:** `Sale.objects.last()` + 1 sin bloqueo: dos ventas simultáneas obtienen el mismo número. Si el último número no es numérico, el `except:` desnudo reinicia la numeración en `00000001`.
 - **Solución:** contador en tabla con `select_for_update` (o secuencia de PostgreSQL), restricción `unique` (tras revisar duplicados existentes) y sin `except` genérico.
@@ -365,3 +365,4 @@ Orden propuesto para estabilizar:
 | VI-03 | DESCARTADO | 2026-10-03 | Decisión del usuario: la venta duplicada queda en el historial y se puede anular manualmente (la anulación devuelve stock y revierte crédito; las anuladas se excluyen de los reportes). Riesgo aceptado: si nadie nota el duplicado, stock y caja quedan descontados dos veces; la factura anulada consume número. Mitigación operativa: revisar el listado antes de reintentar una venta que dio error. |
 | VI-06 | DESCARTADO | 2026-10-03 | Decisión del usuario. Riesgo aceptado: sigue sin haber historial de movimientos de stock; investigar una diferencia dependerá de las ventas (`DetSale`) y de los logs de VI-07. |
 | VI-07 | APLICADO | 2026-10-03 | `LOGGING` a consola para el logger `mf` (al final de `settings.py`). `logger.exception` en el `except` de `post` de 16 vistas (incluye contexto de usuario/acción); en `addSale` registra usuario, cliente y payload al fallar, y una línea INFO al guardar la venta; la anulación registra INFO al completarse. Mensajes al usuario sin cambios (VI-15). `user/forms.py` y los `except` internos de reportes/PDF quedan sin tocar. Sin tests. |
+| VI-08 | APLICADO | 2026-10-03 | Numeración de facturas y presupuestos serializada con `pg_advisory_xact_lock`; ya no se reinicia en 1 ante un último número no numérico (busca entre los últimos 50 o falla con mensaje). Sin migración. Pendiente (no incluido): restricción `unique` en `invoice_number`, requiere revisar duplicados existentes. Sin tests. |

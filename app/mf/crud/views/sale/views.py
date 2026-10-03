@@ -3,7 +3,7 @@ from django.views.generic import ListView, CreateView, UpdateView, DeleteView, V
 from django.views.decorators.csrf import csrf_exempt
 from django.utils.decorators import method_decorator
 from django.urls import reverse_lazy
-from django.db import transaction
+from django.db import connections, transaction
 from datetime import date, datetime, timedelta
 import json
 from django.utils import timezone
@@ -26,6 +26,10 @@ from django.contrib.staticfiles import finders
 
 import logging
 logger = logging.getLogger(__name__)
+
+# Claves de pg_advisory_xact_lock para la numeración de facturas y presupuestos
+INVOICE_LOCK_KEY = 80010001
+BUDGET_LOCK_KEY = 80010002
 
 class SaleListView(LoginRequiredMixin, ValidatePermissionMixin, ListView):
     model = Sale
@@ -431,26 +435,25 @@ class SaleCreateView(CreateView, LoginRequiredMixin, ValidatePermissionMixin):
             data.append(i.toJSON())
         return data
 
+    def _next_number(self, queryset, field, db, lock_key):
+        # Candado de PostgreSQL que dura lo que dura la transacción: serializa la
+        # generación del número entre ventas simultáneas (se libera al confirmar).
+        with connections[db].cursor() as cursor:
+            cursor.execute('SELECT pg_advisory_xact_lock(%s)', [lock_key])
+
+        recent = list(queryset.order_by('-id').values_list(field, flat=True)[:50])
+        if not recent:
+            return f"{1:0>8}"
+        for value in recent:
+            if str(value).strip().isdigit():
+                return f"{int(value) + 1:0>8}"
+        raise Exception('No se pudo determinar el siguiente número: los últimos registros no tienen numeración numérica.')
+
     def get_lastet_invoice(self, db):
-        try:
-            lastSale = Sale.objects.using(db).last()
-            last_invoice = lastSale.invoice_number
-            new_invoice = int(last_invoice) + 1
-        except:
-            new_invoice = 1
-        n_invoice = f"{new_invoice:0>8}"
-        return n_invoice
+        return self._next_number(Sale.objects.using(db), 'invoice_number', db, INVOICE_LOCK_KEY)
 
     def get_lastet_budget(self):
-        try:
-            budget = Budget.objects.last()
-            last_budget = budget.budget_number
-            new_budget = int(last_budget) + 1
-            n_budget = f"{new_budget:0>8}"
-        except:
-            new_budget = 1
-            n_budget = f"{new_budget:0>8}"
-        return n_budget
+        return self._next_number(Budget.objects.using('default'), 'budget_number', 'default', BUDGET_LOCK_KEY)
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
