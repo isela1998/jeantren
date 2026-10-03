@@ -173,7 +173,7 @@ class Product(models.Model):
     price_bs = models.DecimalField(default=0.00, max_digits=30, decimal_places=2, verbose_name="Precio bolivares")
     gain = models.DecimalField(default=0.00, max_digits=30, decimal_places=2, verbose_name="Ganancia")
     quantity = models.DecimalField(default=0, max_digits=30, decimal_places=3, verbose_name="Cantidad")
-    status = models.IntegerField(default=1)
+    status = models.IntegerField(default=1, db_index=True)
 
     def __str__(self):
         return '{}.{}.{}'.format(self.brand, self.product, self.type_product.name)
@@ -235,7 +235,7 @@ class Method_pay(models.Model):
 class Sale(models.Model):
     user = models.CharField(max_length=255, default='NA', verbose_name="Vendedor")
     client = models.ForeignKey(Client, on_delete=models.PROTECT)
-    datejoined = models.DateField(max_length=10, default=date.today, verbose_name="Fecha")
+    datejoined = models.DateField(db_index=True, max_length=10, default=date.today, verbose_name="Fecha")
     datehour = models.CharField(default=today_str, max_length=30, verbose_name="Fecha")
     invoice_number = models.CharField(max_length=255, default='00000000', verbose_name="Nº Factura")
     control_number = models.CharField(max_length=255, default='00000000', verbose_name="Nº de Control")
@@ -253,7 +253,7 @@ class Sale(models.Model):
     received2 = models.DecimalField(default=0, max_digits=100, decimal_places=2, verbose_name='Entrada (3)')
     description = models.CharField(max_length=255, verbose_name='Notas')
     rate = models.DecimalField(default=0.00, max_digits=30, decimal_places=2)
-    status = models.IntegerField(default=0)
+    status = models.IntegerField(default=0, db_index=True)
     cancelled_by = models.CharField(max_length=255, null=True, blank=True, verbose_name='Anulada por')
     cancelled_at = models.DateTimeField(null=True, blank=True, verbose_name='Fecha de anulación')
     cancel_reason = models.CharField(max_length=255, null=True, blank=True, verbose_name='Motivo de anulación')
@@ -312,7 +312,7 @@ class DetSale(models.Model):
 
 class Credit(models.Model):
     client = models.ForeignKey(Client, on_delete=models.PROTECT)
-    last_credit_date = models.DateField(max_length=10, default=date.today, verbose_name="Fecha")
+    last_credit_date = models.DateField(db_index=True, max_length=10, default=date.today, verbose_name="Fecha")
     datehour = models.CharField(default=today_str, max_length=30, verbose_name="Fecha")
     totalDebt = models.DecimalField(default=0.00, max_digits=30, decimal_places=2)
 
@@ -334,7 +334,7 @@ class Credit(models.Model):
 class DetCredit(models.Model):
     credit = models.ForeignKey(Credit, on_delete=models.CASCADE)
     sale = models.ForeignKey(Sale, on_delete=models.PROTECT, null=True, blank=True)
-    last_credit_date = models.DateField(max_length=10, default=date.today, verbose_name="Fecha")
+    last_credit_date = models.DateField(db_index=True, max_length=10, default=date.today, verbose_name="Fecha")
     datehour = models.CharField(default=today_str, max_length=30, verbose_name="Fecha y Hora")
     operation = models.CharField(max_length=2, default="+", verbose_name='Operación')
     method_pay = models.ForeignKey(Method_pay, on_delete=models.PROTECT, verbose_name="Método de pago")
@@ -461,13 +461,13 @@ class DetDebt(models.Model):
 
 class CashMovement(models.Model):
     user = models.ForeignKey(User, on_delete=models.PROTECT, verbose_name="Registrado por")
-    date_time = models.DateTimeField(auto_now_add=True)
+    date_time = models.DateTimeField(auto_now_add=True, db_index=True)
     tipo = models.CharField(max_length=10, choices=TIPO_CHOICES)
     method_pay = models.ForeignKey(Method_pay, on_delete=models.PROTECT, verbose_name="Método de pago")
     amount_bs = models.DecimalField(default=0.00, max_digits=30, decimal_places=2, verbose_name="Cantidad")
     amount_dl = models.DecimalField(default=0.00, max_digits=30, decimal_places=2, verbose_name="Cantidad dólares")
     description = models.CharField(max_length=255, verbose_name='Descripción')
-    status = models.IntegerField(default=1)
+    status = models.IntegerField(default=1, db_index=True)
     
     def __str__(self):
         return str(self.date_time)

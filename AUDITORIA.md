@@ -320,7 +320,7 @@ Dos anulaciones casi simultáneas pasan la comprobación `status == 2` sin bloqu
 - **Esfuerzo:** L
 
 #### REN-02 · Índices faltantes
-- **Categoría:** Rendimiento · **Severidad:** Media · **Estado:** PENDIENTE
+- **Categoría:** Rendimiento · **Severidad:** Media · **Estado:** APLICADO (requiere ejecutar la migración 0330)
 - **Archivos:** `models.py` (`Sale.datejoined`, `Sale.status`, `DetCredit.last_credit_date`, `CashMovement.date_time`, `Product.status`/`code`)
 - **Qué pasa:** los filtros por fecha y estado de reportes y listados no tienen índice (más allá de las claves foráneas).
 - **Solución:** `db_index=True` o `Meta.indexes` con migración.
@@ -395,3 +395,4 @@ Orden propuesto para estabilizar:
 | AUT-02 | DESCARTADO | 2026-10-03 | Decisión del usuario. Riesgo aceptado: sin CI, linter ni verificación automática de migraciones/configuración; los errores se detectan al desplegar o en la prueba manual. |
 | AUT-03 | DESCARTADO | 2026-10-03 | Decisión del usuario. Riesgo aceptado y **recomendación fuerte pendiente para el usuario (no es código)**: verificar/programar respaldos de PostgreSQL en Heroku (`heroku pg:backups:schedule DATABASE_URL --at '03:00 America/Caracas' -a <app>`, y probar una restauración), configurar alertas de errores (Sentry o un complemento de logs) y un monitor de disponibilidad. No se agregó el endpoint `/health/`. |
 | REN-01 | APLICADO PARCIAL | 2026-10-03 | Precarga de relaciones (`select_related` / `Prefetch`) en los listados de ventas, productos, margen de ganancia, créditos (incluye el detalle de cada crédito) y presupuestos: de miles de consultas a un puñado, mismo resultado. `getByProducts` (reporte de ventas por productos) reescrito en una sola pasada con el mismo resultado y orden; las cantidades ahora conservan decimales reales (antes `toJSON` las redondeaba a entero). No se implementó paginación del lado del servidor ni se tocaron las gráficas del dashboard. Sin migración. Sin tests. |
+| REN-02 | APLICADO | 2026-10-03 | `db_index=True` en `Sale.datejoined`, `Sale.status`, `DetCredit.last_credit_date`, `Credit.last_credit_date`, `CashMovement.date_time`, `CashMovement.status` y `Product.status`. Migración `0330_add_indexes.py` creada a mano, **pendiente de ejecutar** (tras 0327, 0328 y 0329; mejor en un horario sin ventas activas). Sin tests. |
