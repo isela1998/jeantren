@@ -400,6 +400,11 @@ class SaleCreateView(CreateView, LoginRequiredMixin, ValidatePermissionMixin):
                     newDet.description = f"Factura # {sale.invoice_number}"
                     newDet.save(using=db)
 
+                # Bloquear todos los productos del carrito en orden fijo (por id) evita
+                # deadlocks entre ventas simultáneas con los mismos productos.
+                ids = sorted({int(i['id']) for i in sales['products']})
+                list(Product.objects.using(db).select_for_update().filter(pk__in=ids).order_by('pk'))
+
                 for i in sales['products']:
                     pw = Product.objects.using(db).select_for_update().get(pk=i['id'])
                     cantidad_vendida = Decimal(str(i['quantity']))

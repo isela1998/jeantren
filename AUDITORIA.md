@@ -146,7 +146,7 @@ Dos anulaciones casi simultáneas pasan la comprobación `status == 2` sin bloqu
 - **Esfuerzo:** S
 
 #### VI-14 · Riesgo de deadlock en ventas simultáneas
-- **Categoría:** Ventas / Concurrencia · **Severidad:** Media · **Estado:** PENDIENTE
+- **Categoría:** Ventas / Concurrencia · **Severidad:** Media · **Estado:** APLICADO (pendiente de prueba manual)
 - **Archivos:** `app/mf/crud/views/sale/views.py:385-386`
 - **Qué pasa:** los productos se bloquean en el orden del carrito. Dos ventas con los mismos productos en orden distinto pueden bloquearse entre sí; PostgreSQL aborta una y el usuario ve un error técnico.
 - **Solución:** ordenar los ids antes de bloquear (`select_for_update().filter(pk__in=ids).order_by('pk')`).
@@ -371,3 +371,4 @@ Orden propuesto para estabilizar:
 | VI-11 | APLICADO | 2026-10-03 | Validación en servidor: `edit` (si cambia la cantidad) y altas de producto (`product/views.py`, `sale/views.py`) rechazan cantidad < 0; `IncreaseProduct` no permite que el stock resultante sea < 0 (condición en el mismo UPDATE). No incluido: `CheckConstraint` en BD (requiere revisar stocks negativos existentes) ni corrección de stocks negativos actuales. Sin tests. |
 | VI-12 | APLICADO | 2026-10-03 | `DetSale.quantity` pasa a 3 decimales (igual que `Product.quantity`); migración `0327_alter_detsale_quantity.py` (solo amplía precisión, sin pérdida de datos) creada a mano, **pendiente de ejecutar al desplegar** (`python manage.py migrate`). `DetSale.toJSON` ya no oculta los decimales. `DetBudget` no se toca. Sin tests. |
 | VI-13 | APLICADO | 2026-10-03 | `Sale` gana `cancelled_by`, `cancelled_at`, `cancel_reason`; migración `0328_sale_cancellation_fields.py` creada a mano, **pendiente de ejecutar** (después de la 0327). La anulación exige un motivo (cuadro de texto en `sale/js/list.js`, validado en servidor, máx. 255), guarda usuario y fecha, y el detalle de la venta lo muestra. Sin devoluciones parciales. Sin tests. |
+| VI-14 | APLICADO | 2026-10-03 | `addSale` bloquea todos los productos del carrito en una sola consulta ordenada por id antes de procesar las líneas. Sin tests. |
