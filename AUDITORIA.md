@@ -139,7 +139,7 @@ Dos anulaciones casi simultáneas pasan la comprobación `status == 2` sin bloqu
 - **Esfuerzo:** S
 
 #### VI-13 · La anulación no deja responsable ni motivo
-- **Categoría:** Ventas / Trazabilidad · **Severidad:** Media · **Estado:** PENDIENTE
+- **Categoría:** Ventas / Trazabilidad · **Severidad:** Media · **Estado:** APLICADO (requiere ejecutar la migración 0328)
 - **Archivos:** `app/mf/crud/views/sale/views.py:58-83`; `app/mf/crud/models.py` (`Sale`)
 - **Qué pasa:** solo cambia `status` a 2. No hay usuario, fecha ni motivo de anulación. No existen devoluciones parciales.
 - **Solución:** campos `cancelled_by`, `cancelled_at`, `cancel_reason`, con permiso específico.
@@ -370,3 +370,4 @@ Orden propuesto para estabilizar:
 | VI-10 | APLICADO PARCIAL | 2026-10-03 | Aplicado: `payment` en `atomic()` con `select_for_update` sobre `Credit` y `Decimal`; "marcar todo como pagado" igual pero con `Decimal`; `deleteItem` bloquea abono y crédito, rechaza filas ya eliminadas y filas que no sean abonos, suma con `Decimal`. Descartado por el usuario: validar monto > 0, validar que el abono no supere la deuda (siguen permitidos sobrepago y montos negativos) y cualquier cambio a `delete` del crédito (`group != 1` sigue siendo siempre verdadero, funciona como candado accidental; ver SEG-11). Sin tests. |
 | VI-11 | APLICADO | 2026-10-03 | Validación en servidor: `edit` (si cambia la cantidad) y altas de producto (`product/views.py`, `sale/views.py`) rechazan cantidad < 0; `IncreaseProduct` no permite que el stock resultante sea < 0 (condición en el mismo UPDATE). No incluido: `CheckConstraint` en BD (requiere revisar stocks negativos existentes) ni corrección de stocks negativos actuales. Sin tests. |
 | VI-12 | APLICADO | 2026-10-03 | `DetSale.quantity` pasa a 3 decimales (igual que `Product.quantity`); migración `0327_alter_detsale_quantity.py` (solo amplía precisión, sin pérdida de datos) creada a mano, **pendiente de ejecutar al desplegar** (`python manage.py migrate`). `DetSale.toJSON` ya no oculta los decimales. `DetBudget` no se toca. Sin tests. |
+| VI-13 | APLICADO | 2026-10-03 | `Sale` gana `cancelled_by`, `cancelled_at`, `cancel_reason`; migración `0328_sale_cancellation_fields.py` creada a mano, **pendiente de ejecutar** (después de la 0327). La anulación exige un motivo (cuadro de texto en `sale/js/list.js`, validado en servidor, máx. 255), guarda usuario y fecha, y el detalle de la venta lo muestra. Sin devoluciones parciales. Sin tests. |

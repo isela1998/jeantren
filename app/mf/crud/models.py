@@ -252,6 +252,9 @@ class Sale(models.Model):
     description = models.CharField(max_length=255, verbose_name='Notas')
     rate = models.DecimalField(default=0.00, max_digits=30, decimal_places=2)
     status = models.IntegerField(default=0)
+    cancelled_by = models.CharField(max_length=255, null=True, blank=True, verbose_name='Anulada por')
+    cancelled_at = models.DateTimeField(null=True, blank=True, verbose_name='Fecha de anulación')
+    cancel_reason = models.CharField(max_length=255, null=True, blank=True, verbose_name='Motivo de anulación')
 
     def __str__(self):
         return '{}.{}'.format(self.client.names, self.client.ci)
@@ -272,6 +275,7 @@ class Sale(models.Model):
         item['received2'] = format(self.received2, '.2f')
         item['rate'] = format(self.rate, '.2f')
         item['det'] = [i.toJSON() for i in self.detsale_set.all()]
+        item['cancelled_at'] = timezone.localtime(self.cancelled_at).strftime('%d/%m/%Y %I:%M %p') if self.cancelled_at else ''
         return item
     
     class Meta:

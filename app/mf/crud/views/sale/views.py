@@ -63,6 +63,11 @@ class SaleListView(LoginRequiredMixin, ValidatePermissionMixin, ListView):
                     item['css'] = css
                     data.append(item)
             elif action == 'return':
+                reason = (request.POST.get('reason') or '').strip()
+                if not reason:
+                    raise Exception('Debe indicar el motivo de la anulación')
+                if len(reason) > 255:
+                    raise Exception('El motivo de la anulación no puede superar los 255 caracteres')
                 with transaction.atomic(using=db):
                     sale = Sale.objects.using(db).select_for_update().get(pk=request.POST['id'])
                     if sale.status == 2:
@@ -84,9 +89,12 @@ class SaleListView(LoginRequiredMixin, ValidatePermissionMixin, ListView):
                             dc.delete(using=db)
 
                     sale.status = 2
+                    sale.cancelled_by = request.user.username
+                    sale.cancelled_at = timezone.now()
+                    sale.cancel_reason = reason
                     sale.save(using=db)
-                logger.info('[sale.return] OK venta=%s factura=%s usuario=%s',
-                            sale.id, sale.invoice_number, request.user)
+                logger.info('[sale.return] OK venta=%s factura=%s usuario=%s motivo=%s',
+                            sale.id, sale.invoice_number, request.user, reason)
             else:
                 data['error'] = 'Ha ocurrido un error'
         except Exception as e:

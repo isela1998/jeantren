@@ -14,7 +14,13 @@ function details_vents(d) {
   else if (d.status == 1)
     html += `<span class="badge badge-warning text-dark pointer-1">Crédito</span><hr>`;
   else if (d.status == 2)
-    html += `<span class="badge badge-warning text-dark pointer-1">Anulada</span><hr>`;
+    html += `<span class="badge badge-warning text-dark pointer-1">Anulada</span><br>`;
+  if (d.status == 2 && d.cancel_reason) {
+    let esc = (v) => $('<div>').text(v || '').html();
+    html += `<span>Anulada por ${esc(d.cancelled_by)} el ${esc(d.cancelled_at)}: ${esc(d.cancel_reason)}</span><hr>`;
+  } else if (d.status == 2) {
+    html += `<hr>`;
+  }
   html += '<span><b>PRODUCTOS:</b></span><hr>';
   $.each(d.det, function (key, value) {
     html += `<span> ${value.prod.brand} ${value.prod.product} (${value.prod.type_product.name})</span><br>`;
@@ -228,16 +234,39 @@ $(function () {
       parameters.append('sede', sede);
       parameters.append('action', 'return');
       parameters.append('id', data.id);
-      submit_with_ajax_msj(
-        window.location.pathname,
-        'Notificación',
-        'Se ANULARÁ la factura ¿Desea continuar?',
-        parameters,
-        function (response) {
-          alertSweetSuccess('Factura anulada con éxito');
-          setTimeout(tableSale.ajax.reload(), 5000);
-        }
-      );
+      $.confirm({
+        theme: 'material',
+        title: 'Notificación',
+        icon: 'fa fa-info',
+        content:
+          '<p>Se ANULARÁ la factura. Indique el motivo:</p>' +
+          '<input type="text" class="form-control cancel-reason" maxlength="255" autocomplete="off">',
+        columnClass: 'small',
+        typeAnimated: true,
+        buttons: {
+          info: {
+            text: 'Si',
+            btnClass: 'btn-outline-info',
+            action: function () {
+              let reason = this.$content.find('.cancel-reason').val().trim();
+              if (!reason) {
+                message_error('Debe indicar el motivo de la anulación');
+                return false;
+              }
+              parameters.append('reason', reason);
+              submit_with_ajax(window.location.pathname, parameters, function (response) {
+                alertSweetSuccess('Factura anulada con éxito');
+                setTimeout(tableSale.ajax.reload(), 5000);
+              });
+            },
+          },
+          danger: {
+            text: 'No',
+            btnClass: 'btn-red',
+            action: function () {},
+          },
+        },
+      });
     });
 });
 
