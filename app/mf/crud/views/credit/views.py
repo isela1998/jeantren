@@ -111,7 +111,7 @@ class CreditListView(LoginRequiredMixin, ValidatePermissionMixin, ListView):
                         amountBs = totalPayment
                         amount = (totalPayment / rate).quantize(cent, rounding=ROUND_HALF_UP)
                     else:
-                        raise Exception('La moneda del método de pago no es válida')
+                        raise UserError('La moneda del método de pago no es válida')
                     credit.totalDebt = credit.totalDebt - amount
                     credit.save()
 
@@ -159,9 +159,9 @@ class CreditListView(LoginRequiredMixin, ValidatePermissionMixin, ListView):
                     with transaction.atomic():
                         d = DetCredit.objects.select_for_update().get(pk=request.POST['id'])
                         if d.status == 0:
-                            raise Exception('Este abono ya fue eliminado')
+                            raise UserError('Este abono ya fue eliminado')
                         if d.operation != '-':
-                            raise Exception('Solo se pueden eliminar abonos')
+                            raise UserError('Solo se pueden eliminar abonos')
 
                         c = Credit.objects.select_for_update().get(pk=d.credit_id)
                         c.totalDebt = c.totalDebt + d.quantity
@@ -172,8 +172,8 @@ class CreditListView(LoginRequiredMixin, ValidatePermissionMixin, ListView):
             else:
                 data['error'] = 'Ha ocurrido un error'
         except Exception as e:
-            logger.exception('[%s] error en acción=%s usuario=%s', __name__, request.POST.get('action'), request.user)
-            data['error'] = str(e)
+            log_error(logger, e, '[%s] error en acción=%s usuario=%s', __name__, request.POST.get('action'), request.user)
+            data['error'] = error_message(e)
         return JsonResponse(data, safe=False)
 
     def get_methods_pay(self):

@@ -65,13 +65,13 @@ class SaleListView(LoginRequiredMixin, ValidatePermissionMixin, ListView):
             elif action == 'return':
                 reason = (request.POST.get('reason') or '').strip()
                 if not reason:
-                    raise Exception('Debe indicar el motivo de la anulación')
+                    raise UserError('Debe indicar el motivo de la anulación')
                 if len(reason) > 255:
-                    raise Exception('El motivo de la anulación no puede superar los 255 caracteres')
+                    raise UserError('El motivo de la anulación no puede superar los 255 caracteres')
                 with transaction.atomic(using=db):
                     sale = Sale.objects.using(db).select_for_update().get(pk=request.POST['id'])
                     if sale.status == 2:
-                        raise Exception('Ya esta venta fue anulada anteriormente')
+                        raise UserError('Ya esta venta fue anulada anteriormente')
 
                     for i in DetSale.objects.using(db).filter(sale_id=sale.id):
                         Product.objects.using(db).filter(pk=i.prod_id).update(
@@ -98,8 +98,8 @@ class SaleListView(LoginRequiredMixin, ValidatePermissionMixin, ListView):
             else:
                 data['error'] = 'Ha ocurrido un error'
         except Exception as e:
-            logger.exception('[%s] error en acción=%s usuario=%s', __name__, request.POST.get('action'), request.user)
-            data['error'] = str(e)
+            log_error(logger, e, '[%s] error en acción=%s usuario=%s', __name__, request.POST.get('action'), request.user)
+            data['error'] = error_message(e)
         return JsonResponse(data, safe=False)
 
     def get_context_data(self, **kwargs):
@@ -252,9 +252,9 @@ class SaleCreateView(CreateView, LoginRequiredMixin, ValidatePermissionMixin):
                             'id': sale.id,
                         }
                 except Exception as e:
-                    logger.exception('[sale.addBudget] usuario=%s', request.user)
+                    log_error(logger, e, '[sale.addBudget] usuario=%s', request.user)
                     data = {
-                        'error': str(e)
+                        'error': error_message(e)
                     }
             elif action == 'addClient':
                 cli = Client()
@@ -289,7 +289,7 @@ class SaleCreateView(CreateView, LoginRequiredMixin, ValidatePermissionMixin):
                     
                     quantity = float(request.POST['quantity'])
                     if quantity < 0:
-                        raise Exception('La cantidad no puede ser negativa')
+                        raise UserError('La cantidad no puede ser negativa')
                     
                     with transaction.atomic():
                         p = Product()
@@ -309,7 +309,7 @@ class SaleCreateView(CreateView, LoginRequiredMixin, ValidatePermissionMixin):
                 data['error'] = 'No ha ingresado a ninguna opción'
         except Exception as e:
             print(e)
-            data['error'] = str(e)
+            data['error'] = error_message(e)
         return JsonResponse(data, safe=False)
 
     def addSale(self, db, requestPOST, requestUser):
@@ -410,14 +410,14 @@ class SaleCreateView(CreateView, LoginRequiredMixin, ValidatePermissionMixin):
                     cantidad_vendida = Decimal(str(i['quantity']))
 
                     if cantidad_vendida <= 0:
-                        raise Exception(f"Se detectó una cantidad inválida ({cantidad_vendida}) para el producto '{pw.category.name} - {pw.product} ({pw.type_product.name})'. Por favor, verifique e intente de nuevo.")
+                        raise UserError(f"Se detectó una cantidad inválida ({cantidad_vendida}) para el producto '{pw.category.name} - {pw.product} ({pw.type_product.name})'. Por favor, verifique e intente de nuevo.")
 
                     stock_actual = Decimal(str(pw.quantity))
 
                     if stock_actual < cantidad_vendida:
                         stock_formateado = int(stock_actual) if stock_actual % 1 == 0 else float(stock_actual)
                         cant_formateada = int(cantidad_vendida) if cantidad_vendida % 1 == 0 else float(cantidad_vendida)        
-                        raise Exception(f"Stock insuficiente para '{pw.category.name} - {pw.product} ({pw.type_product.name})'. Disponible: {stock_formateado}, Solicitado: {cant_formateada}")
+                        raise UserError(f"Stock insuficiente para '{pw.category.name} - {pw.product} ({pw.type_product.name})'. Disponible: {stock_formateado}, Solicitado: {cant_formateada}")
                     
                     pw.quantity = stock_actual - cantidad_vendida
                     pw.save(using=db)
@@ -436,10 +436,10 @@ class SaleCreateView(CreateView, LoginRequiredMixin, ValidatePermissionMixin):
                         sale.id, sale.invoice_number, requestUser.username, len(sales['products']))
 
         except Exception as e:
-            logger.exception('[sale.add] FALLÓ usuario=%s cliente=%s payload=%s',
+            log_error(logger, e, '[sale.add] FALLÓ usuario=%s cliente=%s payload=%s',
                              requestUser.username, clientId, str(sales)[:1000])
             data = {
-                'error': str(e)
+                'error': error_message(e)
             }
 
         return data
@@ -462,7 +462,7 @@ class SaleCreateView(CreateView, LoginRequiredMixin, ValidatePermissionMixin):
         for value in recent:
             if str(value).strip().isdigit():
                 return f"{int(value) + 1:0>8}"
-        raise Exception('No se pudo determinar el siguiente número: los últimos registros no tienen numeración numérica.')
+        raise UserError('No se pudo determinar el siguiente número: los últimos registros no tienen numeración numérica.')
 
     def get_lastet_invoice(self, db):
         return self._next_number(Sale.objects.using(db), 'invoice_number', db, INVOICE_LOCK_KEY)

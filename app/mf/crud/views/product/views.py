@@ -57,7 +57,7 @@ class ProductListView(LoginRequiredMixin, ValidatePermissionMixin, TemplateView)
                             item['css'] = css
                             data.append(item)
                         except Exception as e:
-                            data['error'] = str(e)  
+                            data['error'] = error_message(e)  
                 else:
                     for i in Product.objects.filter(quantity__lte=minValue).exclude(status=0):
                         item = i.toJSON()
@@ -65,7 +65,7 @@ class ProductListView(LoginRequiredMixin, ValidatePermissionMixin, TemplateView)
                             item['css'] = 'badge color1 fill-available text-light pointer-1'
                             data.append(item)
                         except Exception as e:
-                            data['error'] = str(e)       
+                            data['error'] = error_message(e)       
             elif action == 'add':
                 perms = ['add_product']
                 group = request.user.groups.first()
@@ -86,7 +86,7 @@ class ProductListView(LoginRequiredMixin, ValidatePermissionMixin, TemplateView)
                     
                     quantity = float(request.POST['quantity'])
                     if quantity < 0:
-                        raise Exception('La cantidad no puede ser negativa')
+                        raise UserError('La cantidad no puede ser negativa')
                     
                     with transaction.atomic():
                         p = Product()
@@ -154,9 +154,9 @@ class ProductListView(LoginRequiredMixin, ValidatePermissionMixin, TemplateView)
                         original = request.POST.get('quantity_original')
                         if original not in (None, '') and Decimal(original) != new_qty:
                             if new_qty < 0:
-                                raise Exception('La cantidad no puede ser negativa')
+                                raise UserError('La cantidad no puede ser negativa')
                             if p.quantity != Decimal(original):
-                                raise Exception(
+                                raise UserError(
                                     'El stock de este producto cambió mientras lo editabas '
                                     '(ahora es {:.3f}). Recarga la lista e inténtalo de nuevo.'.format(p.quantity)
                                 )
@@ -186,8 +186,8 @@ class ProductListView(LoginRequiredMixin, ValidatePermissionMixin, TemplateView)
                         if not updated:
                             current = Product.objects.using(db).filter(pk=request.POST['id']).first()
                             if current is None:
-                                raise Exception('El producto no existe')
-                            raise Exception('El stock no puede quedar negativo (stock actual: {:.3f})'.format(current.quantity))
+                                raise UserError('El producto no existe')
+                            raise UserError('El stock no puede quedar negativo (stock actual: {:.3f})'.format(current.quantity))
             elif action == 'delete':
                 perms = ['delete_product']
                 group = request.user.groups.first()
@@ -203,8 +203,8 @@ class ProductListView(LoginRequiredMixin, ValidatePermissionMixin, TemplateView)
             else:
                 data['error'] = "Ha ocurrido un error"
         except Exception as e:
-            logger.exception('[%s] error en acción=%s usuario=%s', __name__, request.POST.get('action'), request.user)
-            data['error'] = str(e)
+            log_error(logger, e, '[%s] error en acción=%s usuario=%s', __name__, request.POST.get('action'), request.user)
+            data['error'] = error_message(e)
         return JsonResponse(data, safe=False)
 
     def get_context_data(self, **kwargs):

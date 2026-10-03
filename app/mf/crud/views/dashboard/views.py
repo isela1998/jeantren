@@ -72,8 +72,8 @@ class DashboardView(LoginRequiredMixin, ValidatePermissionMixin, TemplateView):
             else:
                 data['error'] = 'Ha ocurrido un error'
         except Exception as e:
-            logger.exception('[%s] error en acción=%s usuario=%s', __name__, request.POST.get('action'), request.user)
-            data['error'] = str(e)
+            log_error(logger, e, '[%s] error en acción=%s usuario=%s', __name__, request.POST.get('action'), request.user)
+            data['error'] = error_message(e)
         return JsonResponse(data, safe=False)
     
     

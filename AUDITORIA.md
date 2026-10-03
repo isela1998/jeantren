@@ -153,7 +153,7 @@ Dos anulaciones casi simultáneas pasan la comprobación `status == 2` sin bloqu
 - **Esfuerzo:** S
 
 #### VI-15 · Mensajes de excepción internos se muestran al usuario
-- **Categoría:** Ventas / Manejo de errores · **Severidad:** Baja · **Estado:** PENDIENTE
+- **Categoría:** Ventas / Manejo de errores · **Severidad:** Baja · **Estado:** APLICADO (pendiente de prueba manual)
 - **Archivos:** todas las vistas `post` (`data['error'] = str(e)`)
 - **Solución:** mensajes genéricos al usuario y detalle en el log (junto con VI-07).
 - **Esfuerzo:** S
@@ -372,3 +372,4 @@ Orden propuesto para estabilizar:
 | VI-12 | APLICADO | 2026-10-03 | `DetSale.quantity` pasa a 3 decimales (igual que `Product.quantity`); migración `0327_alter_detsale_quantity.py` (solo amplía precisión, sin pérdida de datos) creada a mano, **pendiente de ejecutar al desplegar** (`python manage.py migrate`). `DetSale.toJSON` ya no oculta los decimales. `DetBudget` no se toca. Sin tests. |
 | VI-13 | APLICADO | 2026-10-03 | `Sale` gana `cancelled_by`, `cancelled_at`, `cancel_reason`; migración `0328_sale_cancellation_fields.py` creada a mano, **pendiente de ejecutar** (después de la 0327). La anulación exige un motivo (cuadro de texto en `sale/js/list.js`, validado en servidor, máx. 255), guarda usuario y fecha, y el detalle de la venta lo muestra. Sin devoluciones parciales. Sin tests. |
 | VI-14 | APLICADO | 2026-10-03 | `addSale` bloquea todos los productos del carrito en una sola consulta ordenada por id antes de procesar las líneas. Sin tests. |
+| VI-15 | APLICADO (ampliado) | 2026-10-03 | Nuevo en `crud/functions.py`: `UserError`, `error_message(e)` y `log_error`. Los `raise Exception` con texto para el usuario pasan a `UserError`; el `except` de las 16 vistas usa `error_message(e)`, que traduce errores conocidos a mensajes concretos (registro duplicado con el campo y valor, registro relacionado/protegido, campo obligatorio faltante, registro inexistente, formato numérico o de fecha inválido, tasa en 0, deadlock, pérdida de conexión) y solo usa el mensaje genérico "Ocurrió un error inesperado. Intenta de nuevo o avisa al administrador." cuando no hay uno concreto. El log (VI-07) conserva la traza: `UserError` como warning, el resto como error con traza. Los `str(e)` de `forms.py` (métodos `save()` de formularios) no se tocaron. Sin tests. |
