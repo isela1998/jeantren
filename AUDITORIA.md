@@ -334,7 +334,7 @@ Dos anulaciones casi simultáneas pasan la comprobación `status == 2` sin bloqu
 - **Esfuerzo:** S
 
 #### REN-04 · Punto único de falla en la tasa del dólar
-- **Categoría:** Estabilidad · **Severidad:** Baja · **Estado:** PENDIENTE
+- **Categoría:** Estabilidad · **Severidad:** Baja · **Estado:** APLICADO (pendiente de prueba manual)
 - **Archivos:** `crud/functions.py` (`get_dollar`), `sale/views.py` (`Dolar.objects.get(pk=1)`)
 - **Qué pasa:** si falta la fila `pk=1`, `get_dollar` crea una con valor 0 (`except:` desnudo) y las ventas se registrarían con tasa 0.
 - **Solución:** rechazar ventas si la tasa es 0 o está vacía.
@@ -397,3 +397,4 @@ Orden propuesto para estabilizar:
 | REN-01 | APLICADO PARCIAL | 2026-10-03 | Precarga de relaciones (`select_related` / `Prefetch`) en los listados de ventas, productos, margen de ganancia, créditos (incluye el detalle de cada crédito) y presupuestos: de miles de consultas a un puñado, mismo resultado. `getByProducts` (reporte de ventas por productos) reescrito en una sola pasada con el mismo resultado y orden; las cantidades ahora conservan decimales reales (antes `toJSON` las redondeaba a entero). No se implementó paginación del lado del servidor ni se tocaron las gráficas del dashboard. Sin migración. Sin tests. |
 | REN-02 | APLICADO | 2026-10-03 | `db_index=True` en `Sale.datejoined`, `Sale.status`, `DetCredit.last_credit_date`, `Credit.last_credit_date`, `CashMovement.date_time`, `CashMovement.status` y `Product.status`. Migración `0330_add_indexes.py` creada a mano, **pendiente de ejecutar** (tras 0327, 0328 y 0329; mejor en un horario sin ventas activas). Sin tests. |
 | REN-03 | APLICADO | 2026-10-03 | Ambos `Procfile` (raíz y `app/`): `gunicorn config.wsgi --worker-class gthread --threads 4 --max-requests 1000 --max-requests-jitter 100 --log-file -`. Workers con 4 hilos (un PDF lento no bloquea al resto) y reciclaje periódico de workers; `WEB_CONCURRENCY` sigue definiendo el número de workers. Los PDFs se siguen generando dentro de la petición. Sin tests. |
+| REN-04 | APLICADO | 2026-10-03 | Nuevo `require_dollar_rate()` en `crud/functions.py`: `addSale`, el movimiento de caja desde ventas y los abonos de crédito rechazan la operación con "La tasa del dólar no está configurada..." si la tasa es 0 o no existe. `get_dollar()` ya no usa `except:` desnudo: solo crea la fila inicial (valor 0) ante `Dolar.DoesNotExist`; otros errores se propagan. No se bloquea el uso de la aplicación. Sin tests. |

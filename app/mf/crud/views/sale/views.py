@@ -205,8 +205,9 @@ class SaleCreateView(LoginRequiredMixin, ValidatePermissionMixin, CreateView):
                 data = self.addSale(db, request.POST, request.user)
             elif action == 'cashMovement':
                 require_perm(request.user, 'add_cashmovement')
-                dolar = Dolar.objects.using(db).get(pk=1)
-                dl = float(dolar.dolar)
+                dolar = Dolar.objects.using(db).filter(pk=1).first()
+                dl = float(dolar.dolar) if dolar else 0
+                require_dollar_rate(dl)
 
                 method = Method_pay.objects.get(pk=request.POST['method_pay'])
                 type_symbol = method.type_symbol
@@ -322,8 +323,9 @@ class SaleCreateView(LoginRequiredMixin, ValidatePermissionMixin, CreateView):
         data = {}
         datejoined = date.today().strftime('%Y-%m-%d')
         
-        dolar_obj = Dolar.objects.using(db).get(pk=1)
-        dl = Decimal(str(dolar_obj.dolar)) 
+        dolar_obj = Dolar.objects.using(db).filter(pk=1).first()
+        dl = Decimal(str(dolar_obj.dolar)) if dolar_obj else Decimal('0')
+        require_dollar_rate(dl)
 
         clientId = int(requestPOST['searchClient'])
         sales = json.loads(requestPOST['sales'])

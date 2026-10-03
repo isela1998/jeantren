@@ -92,7 +92,7 @@ def get_dollar():
     try:
         dolar1 = Dolar.objects.using('default').get(pk=1)
         dl1 = float(dolar1.dolar)
-    except:
+    except Dolar.DoesNotExist:
         new_dolar1 = Dolar()
         new_dolar1.dolar = '0.00'
         new_dolar1.save()
@@ -154,6 +154,13 @@ def resolve_pdf_uri(uri):
             'media URI must start with %s or %s' % (sUrl, mUrl)
         )
     return path
+
+def require_dollar_rate(rate):
+    """Lanza UserError si la tasa del dólar no está configurada (<= 0)."""
+    if rate is None or float(rate) <= 0:
+        raise UserError('La tasa del dólar no está configurada. Actualízala en el inicio antes de continuar.')
+    return rate
+
 
 def require_perm(user, codename):
     """Lanza UserError si el grupo del usuario no tiene el permiso `codename`."""

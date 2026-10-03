@@ -120,6 +120,7 @@ class CreditListView(LoginRequiredMixin, ValidatePermissionMixin, ListView):
                     method = Method_pay.objects.get(pk=request.POST['method_pay'])
                     totalPayment = Decimal(request.POST['totalPayment'])
                     rate = Decimal(str(dl_value))
+                    require_dollar_rate(rate)
                     cent = Decimal('0.01')
                     if method.type_symbol == '$':
                         amount = totalPayment
