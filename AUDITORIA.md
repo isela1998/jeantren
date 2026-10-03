@@ -125,7 +125,7 @@ Dos anulaciones casi simultáneas pasan la comprobación `status == 2` sin bloqu
 - **Esfuerzo:** M
 
 #### VI-11 · Stock negativo permitido
-- **Categoría:** Inventario / Validación · **Severidad:** Media · **Estado:** PENDIENTE
+- **Categoría:** Inventario / Validación · **Severidad:** Media · **Estado:** APLICADO (pendiente de prueba manual)
 - **Archivos:** `app/mf/crud/views/product/views.py:140-164`; `app/mf/crud/models.py`
 - **Qué pasa:** `edit` e `IncreaseProduct` aceptan cantidades negativas y no hay restricción en la base de datos.
 - **Solución:** validar en la vista y añadir `CheckConstraint(quantity >= 0)` tras limpiar datos existentes.
@@ -368,3 +368,4 @@ Orden propuesto para estabilizar:
 | VI-08 | APLICADO | 2026-10-03 | Numeración de facturas y presupuestos serializada con `pg_advisory_xact_lock`; ya no se reinicia en 1 ante un último número no numérico (busca entre los últimos 50 o falla con mensaje). Sin migración. Pendiente (no incluido): restricción `unique` en `invoice_number`, requiere revisar duplicados existentes. Sin tests. |
 | VI-09 | DESCARTADO | 2026-10-03 | Decisión del usuario. Riesgo aceptado: el servidor sigue confiando en `total`, `discount` y `received*` del navegador; un cambio de precio entre armar y enviar el carrito puede dejar la cabecera y el detalle con centavos de diferencia. |
 | VI-10 | APLICADO PARCIAL | 2026-10-03 | Aplicado: `payment` en `atomic()` con `select_for_update` sobre `Credit` y `Decimal`; "marcar todo como pagado" igual pero con `Decimal`; `deleteItem` bloquea abono y crédito, rechaza filas ya eliminadas y filas que no sean abonos, suma con `Decimal`. Descartado por el usuario: validar monto > 0, validar que el abono no supere la deuda (siguen permitidos sobrepago y montos negativos) y cualquier cambio a `delete` del crédito (`group != 1` sigue siendo siempre verdadero, funciona como candado accidental; ver SEG-11). Sin tests. |
+| VI-11 | APLICADO | 2026-10-03 | Validación en servidor: `edit` (si cambia la cantidad) y altas de producto (`product/views.py`, `sale/views.py`) rechazan cantidad < 0; `IncreaseProduct` no permite que el stock resultante sea < 0 (condición en el mismo UPDATE). No incluido: `CheckConstraint` en BD (requiere revisar stocks negativos existentes) ni corrección de stocks negativos actuales. Sin tests. |

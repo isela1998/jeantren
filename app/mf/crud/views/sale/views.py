@@ -280,6 +280,8 @@ class SaleCreateView(CreateView, LoginRequiredMixin, ValidatePermissionMixin):
                     price = price_bs / iva
                     
                     quantity = float(request.POST['quantity'])
+                    if quantity < 0:
+                        raise Exception('La cantidad no puede ser negativa')
                     
                     with transaction.atomic():
                         p = Product()

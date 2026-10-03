@@ -85,6 +85,8 @@ class ProductListView(LoginRequiredMixin, ValidatePermissionMixin, TemplateView)
                     price = price_bs / iva
                     
                     quantity = float(request.POST['quantity'])
+                    if quantity < 0:
+                        raise Exception('La cantidad no puede ser negativa')
                     
                     with transaction.atomic():
                         p = Product()
@@ -151,6 +153,8 @@ class ProductListView(LoginRequiredMixin, ValidatePermissionMixin, TemplateView)
                         new_qty = Decimal(request.POST['quantity'])
                         original = request.POST.get('quantity_original')
                         if original not in (None, '') and Decimal(original) != new_qty:
+                            if new_qty < 0:
+                                raise Exception('La cantidad no puede ser negativa')
                             if p.quantity != Decimal(original):
                                 raise Exception(
                                     'El stock de este producto cambió mientras lo editabas '
@@ -174,11 +178,16 @@ class ProductListView(LoginRequiredMixin, ValidatePermissionMixin, TemplateView)
                     data =  []
                     qty = Decimal(request.POST['quantity'])
                     with transaction.atomic():
-                        updated = Product.objects.using(db).filter(pk=request.POST['id']).update(
-                            quantity=F('quantity') + qty
-                        )
+                        products = Product.objects.using(db).filter(pk=request.POST['id'])
+                        if qty < 0:
+                            # Corrección a la baja: solo hasta llegar a 0
+                            products = products.filter(quantity__gte=-qty)
+                        updated = products.update(quantity=F('quantity') + qty)
                         if not updated:
-                            raise Exception('El producto no existe')
+                            current = Product.objects.using(db).filter(pk=request.POST['id']).first()
+                            if current is None:
+                                raise Exception('El producto no existe')
+                            raise Exception('El stock no puede quedar negativo (stock actual: {:.3f})'.format(current.quantity))
             elif action == 'delete':
                 perms = ['delete_product']
                 group = request.user.groups.first()
