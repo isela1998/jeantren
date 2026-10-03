@@ -298,7 +298,7 @@ Dos anulaciones casi simultáneas pasan la comprobación `status == 2` sin bloqu
 - **Esfuerzo:** L
 
 #### AUT-02 · Sin CI/CD, linters ni verificación de despliegue
-- **Categoría:** Automatización · **Severidad:** Media · **Estado:** PENDIENTE
+- **Categoría:** Automatización · **Severidad:** Media · **Estado:** DESCARTADO
 - **Archivos:** no existe `.github/`, ni configuración de linter
 - **Solución:** GitHub Actions con `manage.py check --deploy`, `makemigrations --check`, tests y `pip-audit`.
 - **Esfuerzo:** M
@@ -392,3 +392,4 @@ Orden propuesto para estabilizar:
 | BP-06 | APLICADO PARCIAL | 2026-10-03 | `.gitignore` ampliado (`__pycache__/`, `*.py[cod]`, `.env`, `env/`, `venv/`, `staticfiles/`; se conservaron `env` y `app/manage.py`; `app/media/` NO se ignora porque el logo está versionado) y los 1.246 `.pyc` salieron del índice de git (`git rm --cached`; los archivos siguen en disco). Sin tocar `manage.py` ni los dos `Procfile`: quedan pendientes de que el usuario confirme cómo se despliega (el `manage.py` de la raíz apunta a `app.config.settings` y no coincide con la estructura; `app/manage.py` está ignorado). Sin tests. |
 | BP-07 | POSPUESTO | 2026-10-03 | Decisión del usuario. Hacer un squash de las ~330 migraciones cuando exista un entorno de pruebas con copia de la base de producción. La carpeta `app/mf/login/migration/` (sin "s") es inocua porque `login` no tiene modelos. |
 | AUT-01 | DESCARTADO | 2026-10-03 | Decisión del usuario (regla general: sin tests automáticos; las pruebas las hace el usuario manualmente). Riesgo aceptado: ningún cambio en ventas/inventario/permisos está protegido contra regresiones. Casos que convendría automatizar más adelante: venta con stock suficiente/insuficiente y rollback, anulación (una sola vez), cambio de tasa sin afectar el stock, edición de producto con stock cambiado, abonos de crédito/deuda, permisos por acción y acceso anónimo. |
+| AUT-02 | DESCARTADO | 2026-10-03 | Decisión del usuario. Riesgo aceptado: sin CI, linter ni verificación automática de migraciones/configuración; los errores se detectan al desplegar o en la prueba manual. |
