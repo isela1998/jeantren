@@ -304,7 +304,7 @@ Dos anulaciones casi simultáneas pasan la comprobación `status == 2` sin bloqu
 - **Esfuerzo:** M
 
 #### AUT-03 · Sin monitoreo, alertas ni evidencia de respaldos
-- **Categoría:** Automatización · **Severidad:** Alta · **Estado:** PENDIENTE
+- **Categoría:** Automatización · **Severidad:** Alta · **Estado:** DESCARTADO
 - **Archivos:** ninguno (ausencia)
 - **Qué pasa:** no hay Sentry ni equivalente, ni health-check, ni evidencia de respaldos programados de PostgreSQL. No pude verificar la configuración de Heroku (depende del plan).
 - **Solución:** confirmar copias automáticas y probar una restauración; añadir Sentry y alerta de errores 5xx; endpoint `/health/`.
@@ -393,3 +393,4 @@ Orden propuesto para estabilizar:
 | BP-07 | POSPUESTO | 2026-10-03 | Decisión del usuario. Hacer un squash de las ~330 migraciones cuando exista un entorno de pruebas con copia de la base de producción. La carpeta `app/mf/login/migration/` (sin "s") es inocua porque `login` no tiene modelos. |
 | AUT-01 | DESCARTADO | 2026-10-03 | Decisión del usuario (regla general: sin tests automáticos; las pruebas las hace el usuario manualmente). Riesgo aceptado: ningún cambio en ventas/inventario/permisos está protegido contra regresiones. Casos que convendría automatizar más adelante: venta con stock suficiente/insuficiente y rollback, anulación (una sola vez), cambio de tasa sin afectar el stock, edición de producto con stock cambiado, abonos de crédito/deuda, permisos por acción y acceso anónimo. |
 | AUT-02 | DESCARTADO | 2026-10-03 | Decisión del usuario. Riesgo aceptado: sin CI, linter ni verificación automática de migraciones/configuración; los errores se detectan al desplegar o en la prueba manual. |
+| AUT-03 | DESCARTADO | 2026-10-03 | Decisión del usuario. Riesgo aceptado y **recomendación fuerte pendiente para el usuario (no es código)**: verificar/programar respaldos de PostgreSQL en Heroku (`heroku pg:backups:schedule DATABASE_URL --at '03:00 America/Caracas' -a <app>`, y probar una restauración), configurar alertas de errores (Sentry o un complemento de logs) y un monitor de disponibilidad. No se agregó el endpoint `/health/`. |
