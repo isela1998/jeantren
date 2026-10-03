@@ -398,3 +398,26 @@ Orden propuesto para estabilizar:
 | REN-02 | APLICADO | 2026-10-03 | `db_index=True` en `Sale.datejoined`, `Sale.status`, `DetCredit.last_credit_date`, `Credit.last_credit_date`, `CashMovement.date_time`, `CashMovement.status` y `Product.status`. Migración `0330_add_indexes.py` creada a mano, **pendiente de ejecutar** (tras 0327, 0328 y 0329; mejor en un horario sin ventas activas). Sin tests. |
 | REN-03 | APLICADO | 2026-10-03 | Ambos `Procfile` (raíz y `app/`): `gunicorn config.wsgi --worker-class gthread --threads 4 --max-requests 1000 --max-requests-jitter 100 --log-file -`. Workers con 4 hilos (un PDF lento no bloquea al resto) y reciclaje periódico de workers; `WEB_CONCURRENCY` sigue definiendo el número de workers. Los PDFs se siguen generando dentro de la petición. Sin tests. |
 | REN-04 | APLICADO | 2026-10-03 | Nuevo `require_dollar_rate()` en `crud/functions.py`: `addSale`, el movimiento de caja desde ventas y los abonos de crédito rechazan la operación con "La tasa del dólar no está configurada..." si la tasa es 0 o no existe. `get_dollar()` ya no usa `except:` desnudo: solo crea la fila inicial (valor 0) ante `Dolar.DoesNotExist`; otros errores se propagan. No se bloquea el uso de la aplicación. Sin tests. |
+
+---
+
+## 6. Cierre de la Fase 4 y checklist de despliegue
+
+Resultado: 40 hallazgos revisados uno por uno. **29 aplicados** (6 de ellos de forma parcial), **9 descartados** (VI-03, VI-06, VI-09, SEG-07, SEG-09, SEG-10, AUT-01, AUT-02, AUT-03) y **1 pospuesto** (BP-07). Nada queda `PENDIENTE`. (En el reporte inicial se mencionaron 38 por error de conteo; son 40.)
+
+### Antes de desplegar
+1. **Migraciones**, en este orden, con el despliegue (las pantallas de ventas fallan si el código nuevo corre sin ellas): `0327_alter_detsale_quantity`, `0328_sale_cancellation_fields`, `0329_dynamic_date_defaults`, `0330_add_indexes` (esta última, mejor sin ventas activas). Comando: `python manage.py migrate`. Se crearon a mano; si `makemigrations --check` detecta diferencias, avisar.
+2. **Variables de entorno en Heroku** (SEG-04, SEG-05): `SECRET_KEY` nueva (rotar la anterior), `DJANGO_PRODUCTION_ENV=True` o `DJANGO_DEBUG=False`, y `ALLOWED_HOSTS` si se usa un dominio propio. En local: `DJANGO_DEBUG=True`.
+3. **Permisos de grupos en `/interno/` → Grupos** (SEG-03): el grupo de vendedores necesita `change_sale` (anular), `add_cashmovement`, `add_client`, `change_credit`, `add_debt`, `change_debt`, `delete_debt`, `delete_budget` según lo que deban hacer; y `add_sale` para vender (SEG-01).
+4. **Respaldos** (AUT-03, descartado pero recomendado): verificar/programar respaldos de PostgreSQL y probar una restauración.
+
+### Pruebas manuales sugeridas
+- **Ventas:** venta al contado y a crédito (stock descontado, factura consecutiva), anulación con motivo (stock devuelto, una sola vez), venta con stock insuficiente, sin tasa del dólar.
+- **Inventario:** cambiar la tasa del dólar con ventas en curso (stock intacto), editar un producto solo cambiando precio, entrada de mercancía, intentar stock negativo.
+- **Crédito y cuentas por pagar:** abono, eliminar abono (una sola vez), "marcar todo como pagado".
+- **Seguridad:** `/panel/ventas/registrar/` sin sesión (debe ir al login); usuario de ventas sin menú "Usuarios"; **una acción de escritura en cada pantalla** (por CSRF, SEG-06); crear un cliente llamado `<b>Prueba</b>` (se ve como texto).
+- **PDFs y reportes:** factura, reporte de ventas, reporte por productos (antes no se generaba), inventario, créditos, cuentas por pagar.
+
+### Pendiente fuera de esta etapa
+Migración a una versión de Django con soporte, almacenamiento externo de archivos subidos, idempotencia de ventas, historial de movimientos de stock, tests automáticos, CI, monitoreo, paginación del lado del servidor, `datehour` como `DateTimeField`, squash de migraciones y orden de `manage.py`/`Procfile`.
+
