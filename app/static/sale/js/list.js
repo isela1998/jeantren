@@ -5,9 +5,9 @@ var sede_id = 0;
 function details_vents(d) {
   let html = '';
   html += `<span><b>Cliente:</b></span><br>`;
-  html += `<span> ${d.client.names} ${d.client.identity}${d.client.ci} ${d.client.contact}</span><hr>`;
+  html += `<span> ${escapeHtml(d.client.names)} ${escapeHtml(d.client.identity)}${escapeHtml(d.client.ci)} ${escapeHtml(d.client.contact)}</span><hr>`;
   html += `<span><b>Nº Factura:</b></span><br>`;
-  html += `<span>${d.invoice_number}</span><br>`;
+  html += `<span>${escapeHtml(d.invoice_number)}</span><br>`;
   html += `<span><b>Estado:</b></span><br>`;
   if (d.status == 0)
     html += `<span class="badge badge-success text-dark pointer-1">Pagada</span><hr>`;
@@ -23,7 +23,7 @@ function details_vents(d) {
   }
   html += '<span><b>PRODUCTOS:</b></span><hr>';
   $.each(d.det, function (key, value) {
-    html += `<span> ${value.prod.brand} ${value.prod.product} (${value.prod.type_product.name})</span><br>`;
+    html += `<span> ${escapeHtml(value.prod.brand)} ${escapeHtml(value.prod.product)} (${escapeHtml(value.prod.type_product.name)})</span><br>`;
     html += `<span>Cantidad: ${value.quantity}</span><br>`;
     html += `<span>Precio: ${value.price}</span><br>`;
     html += `<span>Subtotal: ${value.total}</span><hr>`;
@@ -37,16 +37,16 @@ function details_vents(d) {
   html += `<span><b>Total (Bs):</b></span><br>`;
   html += `<span>${d.totalBs}</span><br><hr>`;
   html += `<span><b>Método de Pago Nº 1:</b></span><br>`;
-  html += `<span>${d.method_pay.name}</span><br>`;
+  html += `<span>${escapeHtml(d.method_pay.name)}</span><br>`;
   html += `<span>${d.received} ${d.method_pay.type_symbol}</span><br><hr>`;
   html += '<span><b>Método de Pago Nº 2:</b></span><br>';
-  html += `<span>${d.method_pay1.name}</span><br>`;
+  html += `<span>${escapeHtml(d.method_pay1.name)}</span><br>`;
   html += `<span>${d.received1} ${d.method_pay1.type_symbol}</span><br><hr>`;
   html += '<span><b>Método de Pago Nº 3:</b></span><br>';
-  html += `<span>${d.method_pay2.name}</span><br>`;
+  html += `<span>${escapeHtml(d.method_pay2.name)}</span><br>`;
   html += `<span>${d.received2} ${d.method_pay2.type_symbol}</span><br><hr>`;
   html += '<span><b>Notas y/o Descripción:</b></span><br>';
-  html += `<span>${d.description}</span>`;
+  html += `<span>${escapeHtml(d.description)}</span>`;
 
   document.getElementById('detailsVent').innerHTML = html;
   $('#modalDetails').show();
@@ -76,7 +76,7 @@ function getData(start, end) {
       dataSrc: '',
     },
     columns: [
-      { data: 'user' },
+      { data: 'user', render: $.fn.dataTable.render.text() },
       { data: 'datehour' },
       { data: 'invoice_number' },
       { data: 'type_sale' },
@@ -126,7 +126,7 @@ function getData(start, end) {
       {
         targets: [-3],
         render: function (data, type, row) {
-          let client = `<i>${data.names} (${data.ci}) ${data.contact}</i>`;
+          let client = `<i>${escapeHtml(data.names)} (${escapeHtml(data.ci)}) ${escapeHtml(data.contact)}</i>`;
           return client;
         },
       },
