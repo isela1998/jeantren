@@ -13,7 +13,7 @@ https://docs.djangoproject.com/en/3.1/ref/settings/
 import os
 from pathlib import Path
 import dj_database_url
-from decouple import config
+from decouple import config, Csv
 import django_heroku
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -32,7 +32,11 @@ DEBUG = config('DJANGO_DEBUG', default=False, cast=bool)
 # Sin SECRET_KEY y con DEBUG apagado, Django se niega a arrancar.
 SECRET_KEY = config('SECRET_KEY', default='clave-solo-para-desarrollo-local' if DEBUG else None)
 
-ALLOWED_HOSTS = ["*"]
+ALLOWED_HOSTS = config(
+    'ALLOWED_HOSTS',
+    default='localhost,127.0.0.1,jeantren-86cc3b8c232c.herokuapp.com',
+    cast=Csv(),
+)
 
 # Application definition
 
@@ -153,10 +157,19 @@ AUTH_USER_MODEL = 'user.User'
 
 STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
 
-django_heroku.settings(locals())
+django_heroku.settings(locals(), allowed_hosts=False)
 
 if config('DJANGO_PRODUCTION_ENV', default=False, cast=bool):
     from .settings_production import *
+
+
+# Endurecimiento HTTPS / cookies (solo con DEBUG apagado; Heroku termina el TLS).
+if not DEBUG:
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+    SECURE_SSL_REDIRECT = True
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SECURE_HSTS_SECONDS = 86400  # 1 día; subir cuando se confirme que todo funciona
 
 
 # Logging: los loggers de la app ('mf.*') escriben a consola (Heroku: `heroku logs`).
