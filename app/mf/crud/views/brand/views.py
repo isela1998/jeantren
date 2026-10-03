@@ -20,7 +20,6 @@ class BrandListView(LoginRequiredMixin, ValidatePermissionMixin, TemplateView):
     template_name = 'brand/list.html'
     permission_required = 'view_brand', 'add_brand', 'change_brand', 'delete_brand'
 
-    @method_decorator(csrf_exempt)
     def dispatch(self, request, *args, **kwargs):
         request = get_current_request()
         return super().dispatch(request, *args, **kwargs)

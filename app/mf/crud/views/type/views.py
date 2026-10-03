@@ -18,7 +18,6 @@ class TypeListView(LoginRequiredMixin, ValidatePermissionMixin, TemplateView):
     template_name = 'type/list.html'
     permission_required = 'view_type_product', 'add_type_product', 'change_type_product', 'delete_type_product'
 
-    @method_decorator(csrf_exempt)
     def dispatch(self, request, *args, **kwargs):
         return super().dispatch(request, *args, **kwargs)
 

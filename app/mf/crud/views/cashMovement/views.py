@@ -32,7 +32,6 @@ class CashMovementView(LoginRequiredMixin, ValidatePermissionMixin, ListView):
     template_name = 'cashMovement/list.html'
     permission_required = 'view_cashmovement'
 
-    @method_decorator(csrf_exempt)
     def dispatch(self, request, *args, **kwargs):
         return super().dispatch(request, *args, **kwargs)
 

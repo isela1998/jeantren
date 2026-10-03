@@ -25,7 +25,6 @@ class UserListView(LoginRequiredMixin, TemplateView):
     template_name = 'user/list.html'
     permission_required = 'view_user', 'add_user', 'change_user', 'delete_user'
 
-    @method_decorator(csrf_exempt)
     def dispatch(self, request, *args, **kwargs):
         # Solo los superusuarios (grupo "Todos los permisos") gestionan usuarios.
         # Sin sesión se deja pasar para que LoginRequiredMixin redirija al login.

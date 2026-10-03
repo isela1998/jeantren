@@ -18,7 +18,6 @@ class MethodListView(LoginRequiredMixin, ValidatePermissionMixin, TemplateView):
     template_name = 'method/list.html'
     permission_required = 'view_method_pay', 'add_method_pay', 'change_method_pay', 'delete_method_pay'
 
-    @method_decorator(csrf_exempt)
     def dispatch(self, request, *args, **kwargs):
         return super().dispatch(request, *args, **kwargs)
 

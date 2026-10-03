@@ -36,7 +36,6 @@ class SaleListView(LoginRequiredMixin, ValidatePermissionMixin, ListView):
     template_name = 'sale/list.html'
     permission_required = 'view_sale'
 
-    @method_decorator(csrf_exempt)
     def dispatch(self, request, *args, **kwargs):
         return super().dispatch(request, *args, **kwargs)
 
@@ -124,7 +123,6 @@ class SaleCreateView(LoginRequiredMixin, ValidatePermissionMixin, CreateView):
     template_name = 'sale/create.html'
     permission_required = 'add_sale'
 
-    @method_decorator(csrf_exempt)
     def dispatch(self, request, *args, **kwargs):
         return super().dispatch(request, *args, **kwargs)
 

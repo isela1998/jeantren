@@ -22,7 +22,6 @@ class CompanyInfoView(LoginRequiredMixin, ValidatePermissionMixin, TemplateView)
     template_name = 'companyInfo/list.html'
     permission_required = 'view_companyinfo'
 
-    @method_decorator(csrf_exempt)
     def dispatch(self, request, *args, **kwargs):
         return super().dispatch(request, *args, **kwargs)
 

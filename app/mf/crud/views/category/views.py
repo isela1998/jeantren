@@ -20,7 +20,6 @@ class CategoryListView(LoginRequiredMixin, ValidatePermissionMixin, TemplateView
     template_name = 'category/list.html'
     permission_required = 'view_category', 'add_category', 'change_category', 'delete_category'
 
-    @method_decorator(csrf_exempt)
     def dispatch(self, request, *args, **kwargs):
         request = get_current_request()
         return super().dispatch(request, *args, **kwargs)

@@ -31,7 +31,6 @@ class BudgetListView(LoginRequiredMixin, ValidatePermissionMixin, ListView):
     template_name = 'budget/list.html'
     permission_required = 'view_sale'
 
-    @method_decorator(csrf_exempt)
     def dispatch(self, request, *args, **kwargs):
         return super().dispatch(request, *args, **kwargs)
 
