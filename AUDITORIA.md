@@ -115,7 +115,7 @@ Dos anulaciones casi simultáneas pasan la comprobación `status == 2` sin bloqu
 - **Esfuerzo:** M
 
 #### VI-10 · Crédito y abonos: saldo con `float`, sin bloqueo y reversos incorrectos
-- **Categoría:** Ventas / Crédito · **Severidad:** Alta · **Estado:** PENDIENTE
+- **Categoría:** Ventas / Crédito · **Severidad:** Alta · **Estado:** APLICADO PARCIAL (pendiente de prueba manual)
 - **Archivos:** `app/mf/crud/views/credit/views.py:79-140, 148-160`
 - **Qué pasa:**
   - `payment` calcula `totalDebt` con `float` leído sin bloqueo (carrera con una venta a crédito del mismo cliente) y no valida sobrepago.
@@ -367,3 +367,4 @@ Orden propuesto para estabilizar:
 | VI-07 | APLICADO | 2026-10-03 | `LOGGING` a consola para el logger `mf` (al final de `settings.py`). `logger.exception` en el `except` de `post` de 16 vistas (incluye contexto de usuario/acción); en `addSale` registra usuario, cliente y payload al fallar, y una línea INFO al guardar la venta; la anulación registra INFO al completarse. Mensajes al usuario sin cambios (VI-15). `user/forms.py` y los `except` internos de reportes/PDF quedan sin tocar. Sin tests. |
 | VI-08 | APLICADO | 2026-10-03 | Numeración de facturas y presupuestos serializada con `pg_advisory_xact_lock`; ya no se reinicia en 1 ante un último número no numérico (busca entre los últimos 50 o falla con mensaje). Sin migración. Pendiente (no incluido): restricción `unique` en `invoice_number`, requiere revisar duplicados existentes. Sin tests. |
 | VI-09 | DESCARTADO | 2026-10-03 | Decisión del usuario. Riesgo aceptado: el servidor sigue confiando en `total`, `discount` y `received*` del navegador; un cambio de precio entre armar y enviar el carrito puede dejar la cabecera y el detalle con centavos de diferencia. |
+| VI-10 | APLICADO PARCIAL | 2026-10-03 | Aplicado: `payment` en `atomic()` con `select_for_update` sobre `Credit` y `Decimal`; "marcar todo como pagado" igual pero con `Decimal`; `deleteItem` bloquea abono y crédito, rechaza filas ya eliminadas y filas que no sean abonos, suma con `Decimal`. Descartado por el usuario: validar monto > 0, validar que el abono no supere la deuda (siguen permitidos sobrepago y montos negativos) y cualquier cambio a `delete` del crédito (`group != 1` sigue siendo siempre verdadero, funciona como candado accidental; ver SEG-11). Sin tests. |

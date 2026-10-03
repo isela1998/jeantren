@@ -7,6 +7,7 @@ from django.db import transaction
 from datetime import date, datetime, timedelta
 import json
 from django.utils import timezone
+from decimal import Decimal, ROUND_HALF_UP
 
 
 from mf.crud.mixins import IsSuperuserMixin, ValidatePermissionMixin
@@ -94,27 +95,25 @@ class CreditListView(LoginRequiredMixin, ValidatePermissionMixin, ListView):
                     datejoined = date.today().strftime('%Y-%m-%d')
                     dateHour = now
 
-                credit = Credit.objects.get(pk=request.POST['idCredit'])
                 dl = get_dollar()
                 dl_value = dl.get('dolar1')
 
                 with transaction.atomic():
+                    credit = Credit.objects.select_for_update().get(pk=request.POST['idCredit'])
                     method = Method_pay.objects.get(pk=request.POST['method_pay'])
-                    totalPayment = request.POST['totalPayment']
-                    amount = 0
-                    amountBs = 0
+                    totalPayment = Decimal(request.POST['totalPayment'])
+                    rate = Decimal(str(dl_value))
+                    cent = Decimal('0.01')
                     if method.type_symbol == '$':
-                        amount = float(totalPayment)
-                        amountBs = round((float(totalPayment) * float(dl_value)), 2)
-                        totalDebt = float(credit.totalDebt) - float(totalPayment)
+                        amount = totalPayment
+                        amountBs = (totalPayment * rate).quantize(cent, rounding=ROUND_HALF_UP)
                     elif method.type_symbol == 'Bs':
-                        amountBs = float(totalPayment)
-                        amount = round((float(totalPayment) / float(dl_value)), 2)
-                        totalDebt = float(credit.totalDebt) - float(amount)
-                    credit.totalDebt = totalDebt
+                        amountBs = totalPayment
+                        amount = (totalPayment / rate).quantize(cent, rounding=ROUND_HALF_UP)
+                    else:
+                        raise Exception('La moneda del método de pago no es válida')
+                    credit.totalDebt = credit.totalDebt - amount
                     credit.save()
-
-                    method = Method_pay.objects.get(pk=request.POST['method_pay'])
 
                     newDetCredit = DetCredit()
                     newDetCredit.credit_id = credit.id
@@ -122,15 +121,15 @@ class CreditListView(LoginRequiredMixin, ValidatePermissionMixin, ListView):
                     newDetCredit.method_pay_id = method.id
                     newDetCredit.datehour = dateHour.strftime('%Y-%m-%d %I:%M %p')
                     newDetCredit.operation = '-'
-                    newDetCredit.quantity = float(amount)
-                    newDetCredit.quantitybs = float(amountBs)
+                    newDetCredit.quantity = amount
+                    newDetCredit.quantitybs = amountBs
                     newDetCredit.description = ' Método: ' + str(method.name) + '. ' + request.POST['description']
                     newDetCredit.save()
 
                     check_pay_all = request.POST.get('checkPayAll') == '1'
                     if check_pay_all and credit.totalDebt > 0:
-                        residuo = float(credit.totalDebt)
-                        
+                        residuo = credit.totalDebt
+
                         closeCredit = DetCredit()
                         closeCredit.credit_id = credit.id
                         closeCredit.last_credit_date = datejoined
@@ -138,11 +137,11 @@ class CreditListView(LoginRequiredMixin, ValidatePermissionMixin, ListView):
                         closeCredit.datehour = dateHour.strftime('%Y-%m-%d %I:%M %p')
                         closeCredit.operation = '-'
                         closeCredit.quantity = residuo
-                        closeCredit.quantitybs = round((residuo * float(dl_value)), 2)
+                        closeCredit.quantitybs = (residuo * rate).quantize(cent, rounding=ROUND_HALF_UP)
                         closeCredit.description = 'Marcado manualmente como pagado'
                         closeCredit.status = 2
                         closeCredit.save()
-                        
+
                         credit.totalDebt = 0
                         credit.save()
             elif action == 'delete':
@@ -158,10 +157,14 @@ class CreditListView(LoginRequiredMixin, ValidatePermissionMixin, ListView):
                     data['error'] = 'Disculpe, usted no tiene permisos para ejecutar esta acción'
                 else:
                     with transaction.atomic():
-                        d = DetCredit.objects.get(pk=request.POST['id'])
+                        d = DetCredit.objects.select_for_update().get(pk=request.POST['id'])
+                        if d.status == 0:
+                            raise Exception('Este abono ya fue eliminado')
+                        if d.operation != '-':
+                            raise Exception('Solo se pueden eliminar abonos')
 
-                        c = Credit.objects.get(pk=d.credit.id)
-                        c.totalDebt = float(c.totalDebt) + float(d.quantity)
+                        c = Credit.objects.select_for_update().get(pk=d.credit_id)
+                        c.totalDebt = c.totalDebt + d.quantity
                         c.save()
 
                         d.status = 0
