@@ -403,7 +403,7 @@ Orden propuesto para estabilizar:
 
 ## 6. Cierre de la Fase 4 y checklist de despliegue
 
-Resultado: 40 hallazgos revisados uno por uno. **29 aplicados** (6 de ellos de forma parcial), **9 descartados** (VI-03, VI-06, VI-09, SEG-07, SEG-09, SEG-10, AUT-01, AUT-02, AUT-03) y **1 pospuesto** (BP-07). Nada queda `PENDIENTE`. (En el reporte inicial se mencionaron 38 por error de conteo; son 40.)
+Resultado: 40 hallazgos revisados uno por uno. **30 aplicados** (5 de ellos de forma parcial: VI-10, BP-01, BP-03, BP-06 y REN-01), **9 descartados** (VI-03, VI-06, VI-09, SEG-07, SEG-09, SEG-10, AUT-01, AUT-02, AUT-03) y **1 pospuesto** (BP-07). Nada queda `PENDIENTE`. (En el reporte inicial se mencionaron 38 por error de conteo; son 40.)
 
 ### Antes de desplegar
 1. **Migraciones**, en este orden, con el despliegue (las pantallas de ventas fallan si el código nuevo corre sin ellas): `0327_alter_detsale_quantity`, `0328_sale_cancellation_fields`, `0329_dynamic_date_defaults`, `0330_add_indexes` (esta última, mejor sin ventas activas). Comando: `python manage.py migrate`. Se crearon a mano; si `makemigrations --check` detecta diferencias, avisar.
