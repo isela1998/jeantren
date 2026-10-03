@@ -108,7 +108,7 @@ Dos anulaciones casi simultáneas pasan la comprobación `status == 2` sin bloqu
 - **Esfuerzo:** M
 
 #### VI-09 · El servidor confía en totales y pagos enviados por el navegador
-- **Categoría:** Ventas / Integridad · **Severidad:** Alta · **Estado:** PENDIENTE
+- **Categoría:** Ventas / Integridad · **Severidad:** Alta · **Estado:** DESCARTADO
 - **Archivos:** `app/mf/crud/views/sale/views.py:314-340, 402-409`
 - **Qué pasa:** `total`, `discount` y `received*` vienen del cliente; los precios de las líneas sí se leen de la base de datos. Si el precio cambia (por ejemplo, tras actualizar la tasa) entre cargar el carrito y enviarlo, la cabecera y el detalle no cuadran. Tampoco se valida en el servidor que los pagos cubran el total ni que el descuento sea razonable.
 - **Solución:** recalcular subtotal y total en el servidor a partir de `DetSale`; validar descuento (≥ 0, ≤ subtotal) y pagos (suma ≥ total para contado).
@@ -366,3 +366,4 @@ Orden propuesto para estabilizar:
 | VI-06 | DESCARTADO | 2026-10-03 | Decisión del usuario. Riesgo aceptado: sigue sin haber historial de movimientos de stock; investigar una diferencia dependerá de las ventas (`DetSale`) y de los logs de VI-07. |
 | VI-07 | APLICADO | 2026-10-03 | `LOGGING` a consola para el logger `mf` (al final de `settings.py`). `logger.exception` en el `except` de `post` de 16 vistas (incluye contexto de usuario/acción); en `addSale` registra usuario, cliente y payload al fallar, y una línea INFO al guardar la venta; la anulación registra INFO al completarse. Mensajes al usuario sin cambios (VI-15). `user/forms.py` y los `except` internos de reportes/PDF quedan sin tocar. Sin tests. |
 | VI-08 | APLICADO | 2026-10-03 | Numeración de facturas y presupuestos serializada con `pg_advisory_xact_lock`; ya no se reinicia en 1 ante un último número no numérico (busca entre los últimos 50 o falla con mensaje). Sin migración. Pendiente (no incluido): restricción `unique` en `invoice_number`, requiere revisar duplicados existentes. Sin tests. |
+| VI-09 | DESCARTADO | 2026-10-03 | Decisión del usuario. Riesgo aceptado: el servidor sigue confiando en `total`, `discount` y `received*` del navegador; un cambio de precio entre armar y enviar el carrito puede dejar la cabecera y el detalle con centavos de diferencia. |
