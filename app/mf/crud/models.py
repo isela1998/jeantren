@@ -106,7 +106,7 @@ class Dolar(models.Model):
     dolar = models.DecimalField(default=0.00, max_digits=30, decimal_places=2)
 
     def __str__(self):
-        return self.dolar
+        return str(self.dolar)
     
     def toJSON(self):
         item = model_to_dict(self)
@@ -205,8 +205,7 @@ class Client(models.Model):
     contact = models.CharField(max_length=50, verbose_name='Teléfono')
 
     def __str__(self):
-        client = self.names + ' ' + self.identity.identity + '-' + self.ci
-        return client
+        return '{} {}-{}'.format(self.names, self.identity, self.ci)
 
     def toJSON(self):
         item = model_to_dict(self)
@@ -295,7 +294,7 @@ class DetSale(models.Model):
     rate = models.DecimalField(default=0.00, max_digits=30, decimal_places=2, verbose_name='Tasa $')
 
     def __str__(self):
-        return self.prod.name
+        return str(self.prod)
     
     def toJSON(self):
         item = model_to_dict(self, exclude=['sale'])
@@ -345,7 +344,7 @@ class DetCredit(models.Model):
     status = models.IntegerField(default=1)
 
     def __str__(self):
-        return self.credit.id
+        return 'Crédito {}'.format(self.credit_id)
     
     def toJSON(self):
         item = model_to_dict(self, exclude=['credit'])
@@ -402,7 +401,7 @@ class DetBudget(models.Model):
     rate = models.DecimalField(default=0.00, max_digits=30, decimal_places=22, verbose_name='Tasa $ Calculada')
 
     def __str__(self):
-        return self.prod.name
+        return str(self.prod)
     
     def toJSON(self):
         item = model_to_dict(self, exclude=['budget'])
@@ -471,7 +470,7 @@ class CashMovement(models.Model):
     status = models.IntegerField(default=1)
     
     def __str__(self):
-        return self.date_time
+        return str(self.date_time)
     
     def toJSON(self):
         item = model_to_dict(self)

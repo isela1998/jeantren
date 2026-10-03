@@ -261,7 +261,7 @@ Dos anulaciones casi simultáneas pasan la comprobación `status == 2` sin bloqu
 - **Esfuerzo:** L
 
 #### BP-04 · Métodos `__str__` rotos
-- **Categoría:** Modelo de datos · **Severidad:** Baja · **Estado:** PENDIENTE
+- **Categoría:** Modelo de datos · **Severidad:** Baja · **Estado:** APLICADO
 - **Archivos:** `models.py` (`Dolar.__str__` devuelve un `Decimal`; `Client.__str__` usa `self.identity.identity`; `DetSale.__str__` y `DetBudget.__str__` usan `prod.name`; `DetCredit.__str__` devuelve un entero; `CashMovement.__str__` devuelve un datetime)
 - **Qué pasa:** el admin de Django y cualquier `str(obj)` lanzan excepción.
 - **Solución:** devolver siempre `str`.
@@ -387,3 +387,4 @@ Orden propuesto para estabilizar:
 | BP-01 | APLICADO PARCIAL | 2026-10-03 | Aplicada solo la alternativa pequeña: las 8 copias idénticas de `link_callback` (debt, cashMovement, credit, budget, product ×2, sale ×2) delegan en `resolve_pdf_uri()` de `crud/functions.py` (misma lógica). La refactorización a capa de servicios (`services/sales.py`, `inventory.py`) queda pospuesta para otra etapa (no es de estabilización). Prueba manual sugerida: generar una factura, el reporte de ventas y el inventario en PDF. Sin tests. |
 | BP-02 | APLICADO | 2026-10-03 | 13 campos de fecha en `models.py` usan `default=date.today` (DateField) o `default=today_str` (CharField con fecha), evaluados en cada guardado. Migración `0329_dynamic_date_defaults.py` creada a mano (solo actualiza el estado de Django, no cambia la base de datos), **pendiente de ejecutar** tras 0327 y 0328. Sin tests. |
 | BP-03 | APLICADO PARCIAL | 2026-10-03 | Aplicada solo la Parte 2: cuentas por pagar (`addDebt`, `payment`, `increase` en `debt/views.py`) con `Decimal` y `select_for_update()` en `transaction.atomic()`; la validación "el abono no puede ser mayor que la deuda" se hace dentro de la transacción. Pospuesto: convertir `datehour` (CharField) a `DateTimeField` (requiere migración de datos sobre el historial) y pasar los reportes/gráficas a `Decimal`. Sin tests. |
+| BP-04 | APLICADO | 2026-10-03 | `__str__` corregido en `Dolar`, `Client`, `DetSale`, `DetBudget`, `DetCredit` y `CashMovement` (devuelven siempre texto y no usan atributos inexistentes). Sin migración. Sin tests. |
