@@ -8,7 +8,10 @@ from decimal import InvalidOperation
 from django.core.exceptions import ObjectDoesNotExist, ValidationError
 from django.db import DatabaseError, IntegrityError
 from django.db.models import ProtectedError
+import os
 import re
+from django.conf import settings
+from django.contrib.staticfiles import finders
 
 GENERIC_ERROR = 'Ocurrió un error inesperado. Intenta de nuevo o avisa al administrador.'
 
@@ -120,6 +123,37 @@ def ValidatePermissions(perms, requestGroup):
     except:
         autorized = False
     return autorized
+
+def resolve_pdf_uri(uri):
+    """
+    Convierte las URIs HTML (estáticos y media) en rutas absolutas del sistema
+    para que xhtml2pdf pueda acceder a esos recursos.
+    """
+    result = finders.find(uri)
+    if result:
+        if not isinstance(result, (list, tuple)):
+            result = [result]
+        result = list(os.path.realpath(path) for path in result)
+        path = result[0]
+    else:
+        sUrl = settings.STATIC_URL        # Typically /static/
+        sRoot = settings.STATIC_ROOT      # Typically /home/userX/project_static/
+        mUrl = settings.MEDIA_URL         # Typically /media/
+        mRoot = settings.MEDIA_ROOT       # Typically /home/userX/project_static/media/
+
+        if uri.startswith(mUrl):
+            path = os.path.join(mRoot, uri.replace(mUrl, ""))
+        elif uri.startswith(sUrl):
+            path = os.path.join(sRoot, uri.replace(sUrl, ""))
+        else:
+            return uri
+
+    # make sure that file exists
+    if not os.path.isfile(path):
+        raise Exception(
+            'media URI must start with %s or %s' % (sUrl, mUrl)
+        )
+    return path
 
 def require_perm(user, codename):
     """Lanza UserError si el grupo del usuario no tiene el permiso `codename`."""

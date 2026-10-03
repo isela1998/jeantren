@@ -240,7 +240,7 @@ Dos anulaciones casi simultáneas pasan la comprobación `status == 2` sin bloqu
 ### 3.3 Buenas prácticas
 
 #### BP-01 · Lógica de negocio dentro de vistas gigantes y duplicadas
-- **Categoría:** Estructura · **Severidad:** Media · **Estado:** PENDIENTE
+- **Categoría:** Estructura · **Severidad:** Media · **Estado:** APLICADO PARCIAL (pendiente de prueba manual)
 - **Archivos:** `sale/views.py` (964 líneas), `product/views.py`, `forms.py` (786 líneas)
 - **Qué pasa:** cada vista mezcla permisos, reglas y respuesta en un `if action == ...`. La función `link_callback` de PDF está copiada en 6 vistas; la validación de permisos se repite 22 veces.
 - **Solución:** extraer servicios (`services/sales.py`, `services/inventory.py`) con las reglas de stock en un solo lugar; un decorador de permisos por acción. Es la base para que VI-01 a VI-05 no vuelvan a aparecer.
@@ -384,3 +384,4 @@ Orden propuesto para estabilizar:
 | SEG-09 | DESCARTADO | 2026-10-03 | Decisión del usuario. Riesgo aceptado: Django 3.1.6 (sin soporte) y demás dependencias sin actualizar; herramientas de desarrollo siguen en `requirements.txt`. Recomendación pendiente: planear una migración a Django con soporte (5.2 LTS) como proyecto aparte y ejecutar `pip-audit`. |
 | SEG-10 | DESCARTADO | 2026-10-03 | Decisión del usuario. Riesgos aceptados: el logo se puede subir sin validar tipo/tamaño; con `DEBUG` apagado `/media/` no se sirve (el logo del login puede dejar de verse); los archivos subidos se pierden en cada reinicio/despliegue de Heroku (requiere almacenamiento externo); la URL del logo sigue escrita en las vistas de PDF. |
 | SEG-11 | APLICADO | 2026-10-03 | `group.id == 1` / `!= 1` sustituido por `request.user.is_superuser` en borrado de movimientos de caja, eliminación de abonos y gráficas del dashboard. `ValidatePermissionMixin` sin `except:` desnudo: usuario sin grupo = sin permisos explícito; las fallas internas ya no se disfrazan de "Acceso Denegado" (ahora pueden verse como error 500, con traza en el log). `IsSuperuserMixin` devuelve una redirección real. El `delete` del crédito completo (`group != 1`) se dejó intacto a propósito (candado accidental). Sin tests. |
+| BP-01 | APLICADO PARCIAL | 2026-10-03 | Aplicada solo la alternativa pequeña: las 8 copias idénticas de `link_callback` (debt, cashMovement, credit, budget, product ×2, sale ×2) delegan en `resolve_pdf_uri()` de `crud/functions.py` (misma lógica). La refactorización a capa de servicios (`services/sales.py`, `inventory.py`) queda pospuesta para otra etapa (no es de estabilización). Prueba manual sugerida: generar una factura, el reporte de ventas y el inventario en PDF. Sin tests. |
