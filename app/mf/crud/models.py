@@ -283,7 +283,7 @@ class DetSale(models.Model):
     sale = models.ForeignKey(Sale, on_delete=models.CASCADE)
     prod = models.ForeignKey(Product, on_delete=models.PROTECT)
     price = models.DecimalField(default=0.00, max_digits=30, decimal_places=2, verbose_name='Precio Producto $')
-    quantity = models.DecimalField(default=0.00, max_digits=30, decimal_places=2, verbose_name='Cantidad')
+    quantity = models.DecimalField(default=0.00, max_digits=30, decimal_places=3, verbose_name='Cantidad')
     total = models.DecimalField(default=0.00, max_digits=30, decimal_places=2, verbose_name='Total')
     rate = models.DecimalField(default=0.00, max_digits=30, decimal_places=2, verbose_name='Tasa $')
 
@@ -294,7 +294,7 @@ class DetSale(models.Model):
         item = model_to_dict(self, exclude=['sale'])
         item['prod'] = self.prod.toJSON()
         item['price'] = format(self.price, '.2f')
-        item['quantity'] = format(self.quantity, '.0f')
+        item['quantity'] = format(self.quantity, '.0f') if self.quantity % 1 == 0 else format(self.quantity.normalize(), 'f')
         item['total'] = format(self.total, '.2f')
         item['rate'] = format(self.rate, '.2f')
         return item

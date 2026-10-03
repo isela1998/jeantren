@@ -132,7 +132,7 @@ Dos anulaciones casi simultáneas pasan la comprobación `status == 2` sin bloqu
 - **Esfuerzo:** S
 
 #### VI-12 · Decimales inconsistentes entre stock y detalle de venta
-- **Categoría:** Inventario / Modelo de datos · **Severidad:** Media · **Estado:** PENDIENTE
+- **Categoría:** Inventario / Modelo de datos · **Severidad:** Media · **Estado:** APLICADO (requiere ejecutar la migración 0327)
 - **Archivos:** `app/mf/crud/models.py` (`Product.quantity` 3 decimales; `DetSale.quantity` 2 decimales)
 - **Qué pasa:** vender 0,125 descuenta 0,125 del stock pero guarda 0,12 en el detalle; al anular se devuelve 0,12.
 - **Solución:** igualar a 3 decimales con migración y revisar `DetSale.toJSON` (`'.0f'` redondea).
@@ -369,3 +369,4 @@ Orden propuesto para estabilizar:
 | VI-09 | DESCARTADO | 2026-10-03 | Decisión del usuario. Riesgo aceptado: el servidor sigue confiando en `total`, `discount` y `received*` del navegador; un cambio de precio entre armar y enviar el carrito puede dejar la cabecera y el detalle con centavos de diferencia. |
 | VI-10 | APLICADO PARCIAL | 2026-10-03 | Aplicado: `payment` en `atomic()` con `select_for_update` sobre `Credit` y `Decimal`; "marcar todo como pagado" igual pero con `Decimal`; `deleteItem` bloquea abono y crédito, rechaza filas ya eliminadas y filas que no sean abonos, suma con `Decimal`. Descartado por el usuario: validar monto > 0, validar que el abono no supere la deuda (siguen permitidos sobrepago y montos negativos) y cualquier cambio a `delete` del crédito (`group != 1` sigue siendo siempre verdadero, funciona como candado accidental; ver SEG-11). Sin tests. |
 | VI-11 | APLICADO | 2026-10-03 | Validación en servidor: `edit` (si cambia la cantidad) y altas de producto (`product/views.py`, `sale/views.py`) rechazan cantidad < 0; `IncreaseProduct` no permite que el stock resultante sea < 0 (condición en el mismo UPDATE). No incluido: `CheckConstraint` en BD (requiere revisar stocks negativos existentes) ni corrección de stocks negativos actuales. Sin tests. |
+| VI-12 | APLICADO | 2026-10-03 | `DetSale.quantity` pasa a 3 decimales (igual que `Product.quantity`); migración `0327_alter_detsale_quantity.py` (solo amplía precisión, sin pérdida de datos) creada a mano, **pendiente de ejecutar al desplegar** (`python manage.py migrate`). `DetSale.toJSON` ya no oculta los decimales. `DetBudget` no se toca. Sin tests. |
