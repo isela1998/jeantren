@@ -8,7 +8,7 @@ from django.urls import reverse_lazy
 from django.db import transaction
 import json
 from decimal import Decimal
-from django.db.models import IntegerField
+from django.db.models import F, IntegerField
 from django.db.models.functions import Cast
 
 from mf.crud.mixins import IsSuperuserMixin, ValidatePermissionMixin
@@ -169,9 +169,13 @@ class ProductListView(LoginRequiredMixin, ValidatePermissionMixin, TemplateView)
                     data['error'] = 'Disculpe, usted no tiene permisos para ejecutar esta acción'
                 elif(authorized == True):
                     data =  []
-                    p = Product.objects.get(pk=request.POST['id'])
-                    p.quantity = float(p.quantity) + float(request.POST['quantity'])
-                    p.save()
+                    qty = Decimal(request.POST['quantity'])
+                    with transaction.atomic():
+                        updated = Product.objects.using(db).filter(pk=request.POST['id']).update(
+                            quantity=F('quantity') + qty
+                        )
+                        if not updated:
+                            raise Exception('El producto no existe')
             elif action == 'delete':
                 perms = ['delete_product']
                 group = request.user.groups.first()
@@ -179,10 +183,11 @@ class ProductListView(LoginRequiredMixin, ValidatePermissionMixin, TemplateView)
                 if(authorized == False):
                     data['error'] = 'Disculpe, usted no tiene permisos para ejecutar esta acción'
                 elif(authorized == True):
-                    p = Product.objects.get(pk=request.POST['id'])
-                    p.code = 'DELETE-' + p.code
-                    p.status = 0
-                    p.save()
+                    with transaction.atomic():
+                        p = Product.objects.using(db).select_for_update().get(pk=request.POST['id'])
+                        p.code = 'DELETE-' + p.code
+                        p.status = 0
+                        p.save(update_fields=['code', 'status'])
             else:
                 data['error'] = "Ha ocurrido un error"
         except Exception as e:

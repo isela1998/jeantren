@@ -80,7 +80,7 @@ Dos anulaciones casi simultáneas pasan la comprobación `status == 2` sin bloqu
 - **Esfuerzo:** S
 
 #### VI-05 · `IncreaseProduct` y `delete` de producto: leer, sumar en Python y guardar el objeto completo
-- **Categoría:** Inventario / Concurrencia · **Severidad:** Alta · **Estado:** PENDIENTE
+- **Categoría:** Inventario / Concurrencia · **Severidad:** Alta · **Estado:** APLICADO (pendiente de prueba manual)
 - **Archivos:** `app/mf/crud/views/product/views.py:155-175`
 - **Qué pasa:** `p.quantity = float(p.quantity) + float(...)` y `p.save()` sin bloqueo ni `update_fields`. Una entrada de mercancía concurrente con una venta pierde una de las dos escrituras. Se mezcla `float` con campos `Decimal`.
 - **Solución:** `Product.objects.filter(pk=...).update(quantity=F('quantity') + Decimal(...))` dentro de `atomic()`, con `Decimal`, y `update_fields` en el borrado lógico.
@@ -360,3 +360,4 @@ Orden propuesto para estabilizar:
 | — | Regla general: no se agregan tests automáticos en ningún punto; las pruebas las hace el usuario manualmente al terminar todos los ajustes. | 2026-10-03 | Aplica a toda la Fase 4. |
 | VI-01 | APLICADO | 2026-10-03 | `update_prices` ahora es un único `UPDATE` de `price_bs` con `F()`; la actualización de la tasa y de los precios va en la misma transacción con `select_for_update` sobre `Dolar`. Sin tests. Prueba manual sugerida: cambiar la tasa mientras se registra una venta y verificar que el stock no vuelva atrás; revisar `price_bs` de varios productos. |
 | VI-02 | APLICADO (opción B) | 2026-10-03 | `edit` bloquea la fila y solo cambia el stock si el usuario lo modificó y el stock en base de datos sigue igual al que vio; si no, rechaza con mensaje. `list.js` envía `quantity_original`. Sin tests. |
+| VI-05 | APLICADO | 2026-10-03 | `IncreaseProduct` suma con `F()` + `Decimal` en un solo UPDATE; `delete` bloquea la fila y guarda solo `code` y `status`. Sin tests. |
