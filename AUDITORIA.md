@@ -203,7 +203,7 @@ Dos anulaciones casi simultáneas pasan la comprobación `status == 2` sin bloqu
 - **Esfuerzo:** M
 
 #### SEG-07 · Sin protección contra fuerza bruta en el login; usuarios sin política de contraseña efectiva
-- **Categoría:** Seguridad / Autenticación · **Severidad:** Media · **Estado:** PENDIENTE
+- **Categoría:** Seguridad / Autenticación · **Severidad:** Media · **Estado:** DESCARTADO
 - **Archivos:** `app/mf/login/views.py`; `app/mf/user/views.py:40-47`
 - **Qué pasa:** sin límite de intentos. Al crear usuarios, `set_password` se usa sin ejecutar los validadores configurados en `AUTH_PASSWORD_VALIDATORS`.
 - **Solución:** limitar intentos (por ejemplo con `django-axes` o un contador propio) y llamar a `validate_password`.
@@ -379,3 +379,4 @@ Orden propuesto para estabilizar:
 | SEG-04 | APLICADO | 2026-10-03 | `DEBUG` por defecto `False` (desarrollo local: `DJANGO_DEBUG=True`); `SECRET_KEY` sin valor por defecto en producción (en `settings.py` solo hay una clave de desarrollo cuando `DEBUG=True`). **Acciones del usuario antes de desplegar**: definir `SECRET_KEY` nueva en Heroku (rotar la anterior, que sigue en el historial de git), confirmar `DJANGO_PRODUCTION_ENV=True` o `DJANGO_DEBUG=False`, y poner `DJANGO_DEBUG=True` en el entorno local. Las credenciales `master/master` de la base de datos local no se tocaron. Sin tests. |
 | SEG-05 | APLICADO | 2026-10-03 | `ALLOWED_HOSTS` desde la variable de entorno `ALLOWED_HOSTS` (por defecto: localhost, 127.0.0.1 y `jeantren-86cc3b8c232c.herokuapp.com`); `django_heroku.settings(..., allowed_hosts=False)` para que no lo pise. Con `DEBUG` apagado: `SECURE_PROXY_SSL_HEADER`, `SECURE_SSL_REDIRECT`, cookies de sesión y CSRF seguras y HSTS de 1 día. Si se usa un dominio propio, hay que definir `ALLOWED_HOSTS` en Heroku o la web responderá 400. `SESSION_COOKIE_AGE` sin cambios. Sin tests. |
 | SEG-06 | APLICADO (alcance corregido) | 2026-10-03 | Hallazgo corregido: `static/js/ajax.js` NO estaba incluido en ninguna plantilla, por lo que ninguna petición AJAX enviaba token CSRF y la exención era lo único que las hacía funcionar. Ahora `templates/home.html` (base de todas las pantallas) define `<meta name="csrf-token">` y un `$.ajaxSetup` que envía `X-CSRFToken` en toda petición no segura; se quitaron los 17 `@method_decorator(csrf_exempt)`. Riesgo: cualquier petición sin token fallará con 403. Probar una acción de escritura en cada pantalla. Sin tests. |
+| SEG-07 | DESCARTADO | 2026-10-03 | Decisión del usuario. Riesgo aceptado: el login no limita intentos y al crear/editar usuarios no se ejecutan los validadores de contraseña (se aceptan contraseñas débiles). |
