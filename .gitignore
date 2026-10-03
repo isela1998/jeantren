@@ -1,2 +1,8 @@
 env
 app/manage.py
+__pycache__/
+*.py[cod]
+.env
+env/
+venv/
+staticfiles/
