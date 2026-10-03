@@ -327,7 +327,7 @@ Dos anulaciones casi simultáneas pasan la comprobación `status == 2` sin bloqu
 - **Esfuerzo:** S
 
 #### REN-03 · Gunicorn sin configuración y generación de PDF dentro de la petición
-- **Categoría:** Estabilidad · **Severidad:** Media · **Estado:** PENDIENTE
+- **Categoría:** Estabilidad · **Severidad:** Media · **Estado:** APLICADO (pendiente de prueba manual)
 - **Archivos:** `Procfile`, `app/Procfile` (`gunicorn config.wsgi`), vistas PDF con `xhtml2pdf`
 - **Qué pasa:** un solo worker síncrono con timeout de 30 s: un PDF pesado bloquea a todos los usuarios y puede matar al worker a mitad de una venta (rollback seguro, pero el vendedor ve un error).
 - **Solución:** `--workers`, `--timeout` y `--max-requests` explícitos (o variable `WEB_CONCURRENCY`) y pasar los reportes pesados a consultas más eficientes.
@@ -396,3 +396,4 @@ Orden propuesto para estabilizar:
 | AUT-03 | DESCARTADO | 2026-10-03 | Decisión del usuario. Riesgo aceptado y **recomendación fuerte pendiente para el usuario (no es código)**: verificar/programar respaldos de PostgreSQL en Heroku (`heroku pg:backups:schedule DATABASE_URL --at '03:00 America/Caracas' -a <app>`, y probar una restauración), configurar alertas de errores (Sentry o un complemento de logs) y un monitor de disponibilidad. No se agregó el endpoint `/health/`. |
 | REN-01 | APLICADO PARCIAL | 2026-10-03 | Precarga de relaciones (`select_related` / `Prefetch`) en los listados de ventas, productos, margen de ganancia, créditos (incluye el detalle de cada crédito) y presupuestos: de miles de consultas a un puñado, mismo resultado. `getByProducts` (reporte de ventas por productos) reescrito en una sola pasada con el mismo resultado y orden; las cantidades ahora conservan decimales reales (antes `toJSON` las redondeaba a entero). No se implementó paginación del lado del servidor ni se tocaron las gráficas del dashboard. Sin migración. Sin tests. |
 | REN-02 | APLICADO | 2026-10-03 | `db_index=True` en `Sale.datejoined`, `Sale.status`, `DetCredit.last_credit_date`, `Credit.last_credit_date`, `CashMovement.date_time`, `CashMovement.status` y `Product.status`. Migración `0330_add_indexes.py` creada a mano, **pendiente de ejecutar** (tras 0327, 0328 y 0329; mejor en un horario sin ventas activas). Sin tests. |
+| REN-03 | APLICADO | 2026-10-03 | Ambos `Procfile` (raíz y `app/`): `gunicorn config.wsgi --worker-class gthread --threads 4 --max-requests 1000 --max-requests-jitter 100 --log-file -`. Workers con 4 hilos (un PDF lento no bloquea al resto) y reciclaje periódico de workers; `WEB_CONCURRENCY` sigue definiendo el número de workers. Los PDFs se siguen generando dentro de la petición. Sin tests. |
