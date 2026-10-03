@@ -16,7 +16,8 @@ from datetime import datetime, timedelta
 
 from mf.crud.models import Dolar, Product, Sale, DetSale, DetCredit, Credit
 from django.db.models.functions import Coalesce
-from django.db.models import Sum
+from django.db.models import F, Sum
+from decimal import Decimal
 
 from mf.crud.functions import *
 
@@ -61,10 +62,10 @@ class DashboardView(LoginRequiredMixin, ValidatePermissionMixin, TemplateView):
                 elif(authorized == True):
                     generalRate = float(request.POST['dolar'])
                     with transaction.atomic():
-                        dolar = Dolar.objects.get(pk=1)
-                        dolar.dolar = float(request.POST['dolar'])
+                        dolar = Dolar.objects.select_for_update().get(pk=1)
+                        dolar.dolar = generalRate
                         dolar.save()
-                    self.update_prices(generalRate)
+                        self.update_prices(generalRate)
             else:
                 data['error'] = 'Ha ocurrido un error'
         except Exception as e:
@@ -73,12 +74,11 @@ class DashboardView(LoginRequiredMixin, ValidatePermissionMixin, TemplateView):
     
     
     def update_prices(self, dl):
-        data = []
-        product = Product.objects.using('default').all()
-        for p in product:
-            p.price_bs = float(p.price_dl) * float(dl)
-            p.save()
-        return data
+        # Un único UPDATE que solo toca price_bs: no lee ni reescribe quantity,
+        # así una venta concurrente no se pierde.
+        Product.objects.using('default').update(
+            price_bs=F('price_dl') * Decimal(str(dl))
+        )
 
     def get_graph_sales(self, db):
         data_contado = []
