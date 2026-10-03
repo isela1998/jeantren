@@ -53,6 +53,7 @@ class DebtListView(LoginRequiredMixin, ValidatePermissionMixin, ListView):
                     item = i.toJSON()
                     data.append(item)
             elif action == 'addDebt':
+                require_perm(request.user, 'add_debt')
                 dateHour = timezone.localtime(timezone.now())
                 datejoined = date.today().strftime('%Y-%m-%d')
 
@@ -72,6 +73,7 @@ class DebtListView(LoginRequiredMixin, ValidatePermissionMixin, ListView):
                 newDetDebt.description = request.POST['description']
                 newDetDebt.save()
             elif action == 'payment':
+                require_perm(request.user, 'change_debt')
                 dateHour = timezone.localtime(timezone.now())
                 datejoined = date.today().strftime('%Y-%m-%d')
                 debt = Debt.objects.get(pk=request.POST['idDebt'])
@@ -92,6 +94,7 @@ class DebtListView(LoginRequiredMixin, ValidatePermissionMixin, ListView):
                         newDetDebt.description = request.POST['description']
                         newDetDebt.save()
             elif action == 'increase':
+                require_perm(request.user, 'change_debt')
                 dateHour = timezone.localtime(timezone.now())
                 datejoined = date.today().strftime('%Y-%m-%d')
                 debt = Debt.objects.get(pk=request.POST['idIncreaseDebt'])
@@ -109,7 +112,7 @@ class DebtListView(LoginRequiredMixin, ValidatePermissionMixin, ListView):
                     newDetDebt.description = request.POST['description']
                     newDetDebt.save()
             elif action == 'delete':
-                perms = ['delete_product']
+                perms = ['delete_debt']
                 group = request.user.groups.first()
                 authorized = ValidatePermissions(perms, group)
                 if(authorized == False):

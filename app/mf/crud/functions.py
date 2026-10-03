@@ -121,6 +121,11 @@ def ValidatePermissions(perms, requestGroup):
         autorized = False
     return autorized
 
+def require_perm(user, codename):
+    """Lanza UserError si el grupo del usuario no tiene el permiso `codename`."""
+    if not ValidatePermissions([codename], user.groups.first()):
+        raise UserError('Disculpe, usted no tiene permisos para ejecutar esta acción')
+
 def RegisterOperation(db, user, action):
     date = timezone.localtime(timezone.now())
     result = 0

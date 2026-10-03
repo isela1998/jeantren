@@ -63,6 +63,7 @@ class SaleListView(LoginRequiredMixin, ValidatePermissionMixin, ListView):
                     item['css'] = css
                     data.append(item)
             elif action == 'return':
+                require_perm(request.user, 'change_sale')
                 reason = (request.POST.get('reason') or '').strip()
                 if not reason:
                     raise UserError('Debe indicar el motivo de la anulación')
@@ -199,6 +200,7 @@ class SaleCreateView(LoginRequiredMixin, ValidatePermissionMixin, CreateView):
             elif action == 'add':
                 data = self.addSale(db, request.POST, request.user)
             elif action == 'cashMovement':
+                require_perm(request.user, 'add_cashmovement')
                 dolar = Dolar.objects.using(db).get(pk=1)
                 dl = float(dolar.dolar)
 
@@ -257,6 +259,7 @@ class SaleCreateView(LoginRequiredMixin, ValidatePermissionMixin, CreateView):
                         'error': error_message(e)
                     }
             elif action == 'addClient':
+                require_perm(request.user, 'add_client')
                 cli = Client()
                 cli.names = request.POST['names']
                 cli.identity = request.POST['identity']

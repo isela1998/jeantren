@@ -82,6 +82,7 @@ class CreditListView(LoginRequiredMixin, ValidatePermissionMixin, ListView):
                     item = i.toJSON()
                     data.append(item)
             elif action == 'payment':
+                require_perm(request.user, 'change_credit')
                 dateHour = timezone.localtime(timezone.now())
                 date_joined_str = request.POST['datejoined']
                 if date_joined_str:

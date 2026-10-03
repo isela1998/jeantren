@@ -47,6 +47,7 @@ class BudgetListView(LoginRequiredMixin, ValidatePermissionMixin, ListView):
                     item = i.toJSON()
                     data.append(item)
             elif action == 'delete':
+                require_perm(request.user, 'delete_budget')
                 Budget.objects.using(db).get(pk=request.POST['id']).delete()
             else:
                 data['error'] = 'Ha ocurrido un error'
