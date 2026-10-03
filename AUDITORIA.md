@@ -65,7 +65,7 @@ Dos anulaciones casi simultáneas pasan la comprobación `status == 2` sin bloqu
 - **Esfuerzo:** M
 
 #### VI-03 · Sin idempotencia ni control de timeout: un reintento duplica la venta
-- **Categoría:** Ventas / Resiliencia · **Severidad:** Alta · **Estado:** PENDIENTE
+- **Categoría:** Ventas / Resiliencia · **Severidad:** Alta · **Estado:** DESCARTADO
 - **Archivos:** `app/static/sale/js/form.js:60-87`; `app/static/js/functions.js:77-102`; `app/mf/crud/views/sale/views.py:297-418`
 - **Qué pasa:** el cliente no define `timeout` y, en `.fail`, rehabilita el botón con el carrito intacto. El servidor no recibe ni verifica ninguna clave de operación. Router de Heroku corta a los 30 s, gunicorn no tiene configuración propia.
 - **Ejemplo:** venta confirmada en servidor + respuesta perdida → el vendedor reintenta → segunda venta con otro número de factura y segundo descuento de stock.
@@ -362,3 +362,4 @@ Orden propuesto para estabilizar:
 | VI-02 | APLICADO (opción B) | 2026-10-03 | `edit` bloquea la fila y solo cambia el stock si el usuario lo modificó y el stock en base de datos sigue igual al que vio; si no, rechaza con mensaje. `list.js` envía `quantity_original`. Sin tests. |
 | VI-05 | APLICADO | 2026-10-03 | `IncreaseProduct` suma con `F()` + `Decimal` en un solo UPDATE; `delete` bloquea la fila y guarda solo `code` y `status`. Sin tests. |
 | VI-04 | APLICADO | 2026-10-03 | La anulación bloquea la venta con `select_for_update`, revalida `status` dentro de la transacción y devuelve el stock con `F()`. Sin tests. |
+| VI-03 | DESCARTADO | 2026-10-03 | Decisión del usuario: la venta duplicada queda en el historial y se puede anular manualmente (la anulación devuelve stock y revierte crédito; las anuladas se excluyen de los reportes). Riesgo aceptado: si nadie nota el duplicado, stock y caja quedan descontados dos veces; la factura anulada consume número. Mitigación operativa: revisar el listado antes de reintentar una venta que dio error. |
