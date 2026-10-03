@@ -24,11 +24,13 @@ BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/3.1/howto/deployment/checklist/
 
-# SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = config('SECRET_KEY', default='u_csa(v2&ogqh!j9()jvut=b_o(2s+hhpmwyp&2y+zup8-&g#6')
-
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = config('DJANGO_DEBUG', default=True, cast=bool)
+# Para desarrollo local define DJANGO_DEBUG=True (por ejemplo en un archivo .env).
+DEBUG = config('DJANGO_DEBUG', default=False, cast=bool)
+
+# SECURITY WARNING: keep the secret key used in production secret!
+# Sin SECRET_KEY y con DEBUG apagado, Django se niega a arrancar.
+SECRET_KEY = config('SECRET_KEY', default='clave-solo-para-desarrollo-local' if DEBUG else None)
 
 ALLOWED_HOSTS = ["*"]
 
