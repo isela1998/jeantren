@@ -41,12 +41,10 @@ class DashboardView(LoginRequiredMixin, ValidatePermissionMixin, TemplateView):
             db = 'default'
             action = request.POST['action']
             if action == 'get_graph_sales':
-                group = request.user.groups.first()
-                if group.id == 1:
+                if request.user.is_superuser:
                     data = self.get_graph_sales(db)
             elif action == 'get_graph_products':
-                group = request.user.groups.first()
-                if group.id == 1:
+                if request.user.is_superuser:
                     data = {
                         'name': 'Ventas',
                         'text': 'Productos',

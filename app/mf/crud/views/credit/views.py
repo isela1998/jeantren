@@ -152,8 +152,7 @@ class CreditListView(LoginRequiredMixin, ValidatePermissionMixin, ListView):
                     Credit.objects.using(db).get(pk=request.POST['id']).delete()
             elif action == 'deleteItem':
                 print('Entro en el delelte', request.POST)
-                group = request.user.groups.first()
-                if group.id != 1:
+                if not request.user.is_superuser:
                     data['error'] = 'Disculpe, usted no tiene permisos para ejecutar esta acción'
                 else:
                     with transaction.atomic():

@@ -54,8 +54,7 @@ class CashMovementView(LoginRequiredMixin, ValidatePermissionMixin, ListView):
                     item['date_time'] = hora_local.strftime('%d-%m-%Y %I:%M %p')
                     data.append(item)
             elif action == 'delete':
-                group = request.user.groups.first()
-                if group.id != 1:
+                if not request.user.is_superuser:
                     data['error'] = 'Disculpe, usted no tiene permisos para ejecutar esta acción'
                 else:
                     with transaction.atomic():
