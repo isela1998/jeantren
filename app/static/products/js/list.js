@@ -163,6 +163,7 @@ $(function () {
       $('input[name="brand"]').val(data.brand);
       $('textarea[name="description"]').val(data.description);
       $('input[name="quantity"]').val(data.quantity);
+      $('.formProduct').data('qtyOriginal', data.quantity);
       $('input[name="cost"]').val(data.cost);
       $('input[name="price_dl"]').val(data.price_dl);
       $('input[name="price_dl_wholesale"]').val(data.price_dl_wholesale);
@@ -206,6 +207,10 @@ $(function () {
     e.preventDefault();
     convertToUpperCase();
     let parameters = new FormData(this);
+    let qtyOriginal = $(this).data('qtyOriginal');
+    if (parameters.get('action') === 'edit' && qtyOriginal !== undefined) {
+      parameters.append('quantity_original', qtyOriginal);
+    }
     submit_with_ajax(window.location.pathname, parameters, function () {
       $('#modalProduct').modal('hide');
       alertSweetSuccess('Listado de Productos actualizado');

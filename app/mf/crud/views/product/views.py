@@ -136,14 +136,24 @@ class ProductListView(LoginRequiredMixin, ValidatePermissionMixin, TemplateView)
                     price = price_bs / iva
                     
                     with transaction.atomic():
-                        p = Product.objects.using(db).get(pk=request.POST['id'])
+                        p = Product.objects.using(db).select_for_update().get(pk=request.POST['id'])
                         p.category_id = request.POST['category']
                         p.type_product_id = request.POST['type_product']
                         p.product = request.POST['product']
                         p.code = request.POST['code']
                         p.brand = request.POST['brand']
                         p.description = request.POST['description']
-                        p.quantity = float(request.POST['quantity'])
+                        # El stock solo cambia si el usuario lo modificó y nadie lo movió
+                        # (ventas, anulaciones, entradas) mientras editaba.
+                        new_qty = Decimal(request.POST['quantity'])
+                        original = request.POST.get('quantity_original')
+                        if original not in (None, '') and Decimal(original) != new_qty:
+                            if p.quantity != Decimal(original):
+                                raise Exception(
+                                    'El stock de este producto cambió mientras lo editabas '
+                                    '(ahora es {:.3f}). Recarga la lista e inténtalo de nuevo.'.format(p.quantity)
+                                )
+                            p.quantity = new_qty
                         p.cost = cost
                         p.price_dl = price_dl
                         p.price_dl_wholesale = float(request.POST['price_dl_wholesale'])

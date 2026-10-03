@@ -58,7 +58,7 @@ Dos anulaciones casi simultáneas pasan la comprobación `status == 2` sin bloqu
 - **Esfuerzo:** S
 
 #### VI-02 · Editar un producto guarda el stock como valor absoluto desde datos viejos
-- **Categoría:** Inventario / Concurrencia · **Severidad:** Crítica · **Estado:** PENDIENTE
+- **Categoría:** Inventario / Concurrencia · **Severidad:** Crítica · **Estado:** APLICADO (pendiente de prueba manual)
 - **Archivos:** `app/mf/crud/views/product/views.py:140-153`; `app/static/products/js/list.js:165`
 - **Qué pasa:** el formulario de edición reenvía el stock que el navegador tenía al abrir la tabla y el servidor lo escribe tal cual, sin bloqueo.
 - **Solución:** que `edit` no modifique `quantity` (el stock cambia solo por ventas, anulaciones y entradas registradas) o, si debe poder ajustarse, que sea un ajuste explícito con motivo, bloqueo de fila y registro de movimiento (ver VI-06).
@@ -359,3 +359,4 @@ Orden propuesto para estabilizar:
 |---|---|---|---|
 | — | Regla general: no se agregan tests automáticos en ningún punto; las pruebas las hace el usuario manualmente al terminar todos los ajustes. | 2026-10-03 | Aplica a toda la Fase 4. |
 | VI-01 | APLICADO | 2026-10-03 | `update_prices` ahora es un único `UPDATE` de `price_bs` con `F()`; la actualización de la tasa y de los precios va en la misma transacción con `select_for_update` sobre `Dolar`. Sin tests. Prueba manual sugerida: cambiar la tasa mientras se registra una venta y verificar que el stock no vuelva atrás; revisar `price_bs` de varios productos. |
+| VI-02 | APLICADO (opción B) | 2026-10-03 | `edit` bloquea la fila y solo cambia el stock si el usuario lo modificó y el stock en base de datos sigue igual al que vio; si no, rechaza con mensaje. `list.js` envía `quantity_original`. Sin tests. |
