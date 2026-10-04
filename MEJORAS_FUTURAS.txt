@@ -1,0 +1,111 @@
+JEANTREN - MEJORAS DESCARTADAS (PARA ARCHIVO)
+Origen: auditoría de octubre de 2026 (detalle completo en AUDITORIA.md).
+Estos puntos se descartaron en la etapa de estabilización. Se guardan aquí como
+base para futuras mejoras. Están ordenados por importancia.
+
+======================================================================
+1. RESPALDOS Y MONITOREO (AUT-03)  -  prioridad ALTA
+======================================================================
+Riesgo: no hay evidencia de respaldos de PostgreSQL ni alertas de errores. Si
+se pierde o se corrompe la base de datos, se pierde el historial de ventas e
+inventario, y nadie se entera si las ventas empiezan a fallar.
+Qué hacer:
+  - Programar respaldos diarios en Heroku
+    (heroku pg:backups:schedule DATABASE_URL --at '03:00 America/Caracas')
+    y probar una restauración al menos una vez.
+  - Agregar alertas de errores (Sentry o un complemento de logs de Heroku).
+  - Agregar una URL /health/ y un monitor de disponibilidad gratuito.
+
+======================================================================
+2. ACTUALIZAR DJANGO Y DEPENDENCIAS (SEG-09)  -  prioridad ALTA
+======================================================================
+Riesgo: Django 3.1.6 está sin soporte desde 2021 y tiene vulnerabilidades
+conocidas (entre ellas inyección SQL y recorrido de directorios). También
+hay paquetes de desarrollo (flake8, autopep8, etc.) y PyPDF2 sin uso en
+requirements.txt.
+Qué hacer:
+  - Paso rápido y seguro: Django 3.1.14 y sqlparse 0.4.4 (sin cambios de código).
+  - Separar requirements-dev.txt y quitar PyPDF2.
+  - Proyecto aparte: migrar a una versión con soporte (5.2 LTS) pasando por
+    3.2 -> 4.2 -> 5.2, probando en un entorno de pruebas. Ojo: django-heroku
+    no tiene mantenimiento y USE_L10N, pytz y STATICFILES_STORAGE cambian.
+  - Ejecutar pip-audit.
+
+======================================================================
+3. TESTS AUTOMÁTICOS Y CI (AUT-01, AUT-02)  -  prioridad ALTA / MEDIA
+======================================================================
+Riesgo: ningún cambio en ventas, inventario o permisos está protegido contra
+regresiones; todo depende de la prueba manual.
+Qué hacer: tests de integración para estos casos:
+  - Venta con stock suficiente e insuficiente (y rollback).
+  - Anulación (una sola vez, con devolución de stock).
+  - Cambio de tasa del dólar sin tocar el stock.
+  - Edición de producto con el stock cambiado en medio.
+  - Abonos de crédito y de cuentas por pagar.
+  - Permisos por acción y acceso anónimo.
+Luego, un CI en GitHub Actions: manage.py check, makemigrations --check,
+flake8 de errores graves y pip-audit informativo.
+
+======================================================================
+4. VENTA DUPLICADA POR REINTENTO (VI-03)  -  prioridad MEDIA
+======================================================================
+Riesgo: si la respuesta de una venta se pierde, el vendedor reintenta y se
+crea una segunda venta con su segundo descuento de stock. Hoy se arregla
+anulando el duplicado a mano, pero el sistema no avisa que existe.
+Qué hacer: enviar un identificador único por intento de venta (UUID) desde el
+navegador, guardarlo en la venta con restricción unique y, si ya existe,
+devolver la venta existente en vez de crear otra. Requiere una migración.
+Mientras tanto: revisar el listado de ventas antes de reintentar una venta
+que dio error.
+
+======================================================================
+5. HISTORIAL DE MOVIMIENTOS DE STOCK (VI-06)  -  prioridad MEDIA
+======================================================================
+Riesgo: el stock es un solo número que se sobrescribe; si hay una diferencia
+no se puede reconstruir qué la causó.
+Qué hacer: tabla InventoryMovement (producto, tipo, cantidad, stock
+resultante, venta de origen, usuario, fecha), escrita dentro de las mismas
+transacciones que cambian el stock (venta, anulación, entrada, ajuste,
+alta). Consulta mínima desde el admin de Django. Requiere una migración.
+
+======================================================================
+6. TOTALES Y PAGOS VALIDADOS EN EL SERVIDOR (VI-09)  -  prioridad MEDIA
+======================================================================
+Riesgo: el servidor toma el total, el descuento y los montos recibidos tal
+como los manda el navegador. Si un precio cambia mientras se arma el carrito,
+cabecera y detalle de la venta pueden diferir en centavos, y no se valida en
+el servidor que los pagos cubran el total.
+Qué hacer: recalcular subtotal y total en el servidor a partir de las líneas;
+validar descuento (entre 0 y el subtotal) y que los pagos de una venta al
+contado cubran el total (con una tolerancia de unos 0,05 $ por redondeo).
+
+======================================================================
+7. LOGIN SIN LÍMITE DE INTENTOS Y CONTRASEÑAS DÉBILES (SEG-07)  -  prioridad MEDIA
+======================================================================
+Riesgo: se pueden probar contraseñas sin límite, y al crear o editar
+usuarios se aceptan contraseñas como "1234" (los validadores de Django están
+configurados pero no se ejecutan en ese flujo).
+Qué hacer: validate_password() al crear y editar usuarios (sin migración) y
+bloqueo temporal tras 5 intentos fallidos (modelo LoginAttempt con migración,
+o la librería django-axes).
+
+======================================================================
+8. ARCHIVOS SUBIDOS: LOGO E IMÁGENES (SEG-10)  -  prioridad MEDIA
+======================================================================
+Riesgo: el logo se sube sin validar tipo ni tamaño; con DEBUG apagado la
+carpeta /media/ no se sirve (el logo del login puede no verse); y en Heroku
+los archivos subidos se pierden en cada reinicio o despliegue. La URL del
+logo está escrita a mano en las vistas de PDF.
+Qué hacer:
+  - Validar el logo (solo png/jpg, máximo 2 MB, verificar con Pillow).
+  - Almacenamiento externo (S3 o Cloudinary) para que no se pierda.
+  - Servir /media/ en producción y convertir la URL fija del logo en un
+    ajuste (SITE_URL).
+
+======================================================================
+NOTA
+======================================================================
+También quedan fuera de esta etapa (no descartados, pospuestos o parciales):
+squash de las ~330 migraciones (BP-07), paginación del lado del servidor,
+datehour como DateTimeField, ordenar manage.py y Procfile, y refactorizar
+las vistas a una capa de servicios.
