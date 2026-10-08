@@ -13,7 +13,7 @@ https://docs.djangoproject.com/en/3.1/ref/settings/
 import os
 from pathlib import Path
 import dj_database_url
-from decouple import config
+from decouple import config, Csv
 import django_heroku
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -24,13 +24,19 @@ BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/3.1/howto/deployment/checklist/
 
-# SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = config('SECRET_KEY', default='u_csa(v2&ogqh!j9()jvut=b_o(2s+hhpmwyp&2y+zup8-&g#6')
-
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = config('DJANGO_DEBUG', default=True, cast=bool)
+# Para desarrollo local define DJANGO_DEBUG=True (por ejemplo en un archivo .env).
+DEBUG = config('DJANGO_DEBUG', default=False, cast=bool)
 
-ALLOWED_HOSTS = ["*"]
+# SECURITY WARNING: keep the secret key used in production secret!
+# Sin SECRET_KEY y con DEBUG apagado, Django se niega a arrancar.
+SECRET_KEY = config('SECRET_KEY', default='clave-solo-para-desarrollo-local' if DEBUG else None)
+
+ALLOWED_HOSTS = config(
+    'ALLOWED_HOSTS',
+    default='localhost,127.0.0.1,jeantren-86cc3b8c232c.herokuapp.com',
+    cast=Csv(),
+)
 
 # Application definition
 
@@ -151,7 +157,33 @@ AUTH_USER_MODEL = 'user.User'
 
 STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
 
-django_heroku.settings(locals())
+django_heroku.settings(locals(), allowed_hosts=False)
 
 if config('DJANGO_PRODUCTION_ENV', default=False, cast=bool):
     from .settings_production import *
+
+
+# Endurecimiento HTTPS / cookies (solo con DEBUG apagado; Heroku termina el TLS).
+if not DEBUG:
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+    SECURE_SSL_REDIRECT = True
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SECURE_HSTS_SECONDS = 86400  # 1 día; subir cuando se confirme que todo funciona
+
+
+# Logging: los loggers de la app ('mf.*') escriben a consola (Heroku: `heroku logs`).
+# Va al final para que ni django_heroku ni settings_production lo sobrescriban.
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'formatters': {
+        'std': {'format': '%(asctime)s %(levelname)s %(name)s: %(message)s'},
+    },
+    'handlers': {
+        'console': {'class': 'logging.StreamHandler', 'formatter': 'std'},
+    },
+    'loggers': {
+        'mf': {'handlers': ['console'], 'level': 'INFO', 'propagate': False},
+    },
+}

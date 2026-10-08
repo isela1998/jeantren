@@ -11,11 +11,13 @@ from mf.crud.forms import TypeProductForm
 from mf.crud.models import Type_product
 from mf.crud.functions import *
 
+import logging
+logger = logging.getLogger(__name__)
+
 class TypeListView(LoginRequiredMixin, ValidatePermissionMixin, TemplateView):
     template_name = 'type/list.html'
     permission_required = 'view_type_product', 'add_type_product', 'change_type_product', 'delete_type_product'
 
-    @method_decorator(csrf_exempt)
     def dispatch(self, request, *args, **kwargs):
         return super().dispatch(request, *args, **kwargs)
 
@@ -45,7 +47,8 @@ class TypeListView(LoginRequiredMixin, ValidatePermissionMixin, TemplateView):
             else:
                 data['error'] = 'Ha ocurrido un error'
         except Exception as e:
-            data['error'] = str(e)
+            log_error(logger, e, '[%s] error en acción=%s usuario=%s', __name__, request.POST.get('action'), request.user)
+            data['error'] = error_message(e)
         return JsonResponse(data, safe=False)
 
     def get_context_data(self, **kwargs):

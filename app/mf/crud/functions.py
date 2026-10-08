@@ -4,6 +4,85 @@ from django.utils import timezone
 from datetime import date, datetime, timedelta
 from mf.crud.models import Eventos
 from mf.crud.models import CompanyInfo, Dolar
+from decimal import InvalidOperation
+from django.core.exceptions import ObjectDoesNotExist, ValidationError
+from django.db import DatabaseError, IntegrityError
+from django.db.models import ProtectedError
+import os
+import re
+from django.conf import settings
+from django.contrib.staticfiles import finders
+
+GENERIC_ERROR = 'Ocurrió un error inesperado. Intenta de nuevo o avisa al administrador.'
+
+# Nombres de columna de la base de datos -> etiqueta legible para el usuario
+FIELD_LABELS = {
+    'code': 'código',
+    'ci': 'CI/RIF',
+    'name': 'nombre',
+    'username': 'nombre de usuario',
+    'invoice_number': 'número de factura',
+}
+
+
+class UserError(Exception):
+    """Error con un mensaje pensado para mostrarse tal cual al usuario."""
+
+
+def log_error(logger, e, message, *args):
+    """Errores esperados (UserError) como warning; los inesperados con traza completa."""
+    if isinstance(e, UserError):
+        logger.warning(message + ' | %s', *args, e)
+    else:
+        logger.exception(message, *args)
+
+
+def error_message(e):
+    """Devuelve el mensaje que se le muestra al usuario para la excepción `e`.
+
+    Los errores conocidos se traducen a un mensaje concreto; solo los que no se
+    pueden explicar al usuario devuelven el mensaje genérico. El detalle técnico
+    queda en el log (logger.exception en cada vista).
+    """
+    if isinstance(e, UserError):
+        return str(e)
+    if isinstance(e, ProtectedError):
+        return 'No se puede eliminar este registro porque está siendo usado por otros registros (ventas, productos, etc.).'
+    if isinstance(e, IntegrityError):
+        msg = str(e)
+        low = msg.lower()
+        match = re.search(r'\((.+?)\)=\((.*?)\)', msg)
+        if 'already exists' in low or 'ya existe' in low or 'unique' in low or 'unicidad' in low:
+            if match:
+                field = match.group(1).split(',')[0].strip()
+                return 'Ya existe un registro con ese {}: {}.'.format(FIELD_LABELS.get(field, field), match.group(2))
+            return 'Ya existe un registro con esos mismos datos.'
+        if 'foreign key' in low or 'llave foránea' in low or 'clave foránea' in low:
+            return 'No se puede completar la operación porque el registro está relacionado con otros datos.'
+        if 'null value' in low or 'not-null' in low or 'nulo' in low:
+            column = re.search(r'column \"?(\w+)\"?', msg) or re.search(r'columna \"?(\w+)\"?', msg)
+            if column:
+                return 'Falta completar un dato obligatorio ({}).'.format(FIELD_LABELS.get(column.group(1), column.group(1)))
+            return 'Falta completar un dato obligatorio.'
+        return GENERIC_ERROR
+    if isinstance(e, ObjectDoesNotExist):
+        return 'El registro solicitado no existe o fue eliminado. Recarga la página e intenta de nuevo.'
+    if isinstance(e, ValidationError):
+        return ' '.join(e.messages)
+    if isinstance(e, KeyError):
+        field = e.args[0] if e.args else ''
+        return 'Falta un dato obligatorio en el formulario ({}). Recarga la página e intenta de nuevo.'.format(field)
+    if isinstance(e, (InvalidOperation, ValueError)):
+        return 'Uno de los valores ingresados (número o fecha) no tiene un formato válido.'
+    if isinstance(e, ZeroDivisionError):
+        return 'La tasa del dólar está en 0. Actualízala en el inicio e intenta de nuevo.'
+    if isinstance(e, DatabaseError):
+        low = str(e).lower()
+        if 'deadlock' in low:
+            return 'Otra operación estaba usando los mismos datos al mismo tiempo. Intenta de nuevo.'
+        if any(k in low for k in ('could not connect', 'server closed', 'terminating connection', 'timeout', 'connection')):
+            return 'Se perdió la conexión con la base de datos. Espera unos segundos e intenta de nuevo.'
+    return GENERIC_ERROR
 
 def convertToDecimalFormat(n):
     return n.replace('.', '').replace(',', '.')
@@ -13,7 +92,7 @@ def get_dollar():
     try:
         dolar1 = Dolar.objects.using('default').get(pk=1)
         dl1 = float(dolar1.dolar)
-    except:
+    except Dolar.DoesNotExist:
         new_dolar1 = Dolar()
         new_dolar1.dolar = '0.00'
         new_dolar1.save()
@@ -44,6 +123,49 @@ def ValidatePermissions(perms, requestGroup):
     except:
         autorized = False
     return autorized
+
+def resolve_pdf_uri(uri):
+    """
+    Convierte las URIs HTML (estáticos y media) en rutas absolutas del sistema
+    para que xhtml2pdf pueda acceder a esos recursos.
+    """
+    result = finders.find(uri)
+    if result:
+        if not isinstance(result, (list, tuple)):
+            result = [result]
+        result = list(os.path.realpath(path) for path in result)
+        path = result[0]
+    else:
+        sUrl = settings.STATIC_URL        # Typically /static/
+        sRoot = settings.STATIC_ROOT      # Typically /home/userX/project_static/
+        mUrl = settings.MEDIA_URL         # Typically /media/
+        mRoot = settings.MEDIA_ROOT       # Typically /home/userX/project_static/media/
+
+        if uri.startswith(mUrl):
+            path = os.path.join(mRoot, uri.replace(mUrl, ""))
+        elif uri.startswith(sUrl):
+            path = os.path.join(sRoot, uri.replace(sUrl, ""))
+        else:
+            return uri
+
+    # make sure that file exists
+    if not os.path.isfile(path):
+        raise Exception(
+            'media URI must start with %s or %s' % (sUrl, mUrl)
+        )
+    return path
+
+def require_dollar_rate(rate):
+    """Lanza UserError si la tasa del dólar no está configurada (<= 0)."""
+    if rate is None or float(rate) <= 0:
+        raise UserError('La tasa del dólar no está configurada. Actualízala en el inicio antes de continuar.')
+    return rate
+
+
+def require_perm(user, codename):
+    """Lanza UserError si el grupo del usuario no tiene el permiso `codename`."""
+    if not ValidatePermissions([codename], user.groups.first()):
+        raise UserError('Disculpe, usted no tiene permisos para ejecutar esta acción')
 
 def RegisterOperation(db, user, action):
     date = timezone.localtime(timezone.now())

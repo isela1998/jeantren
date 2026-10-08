@@ -24,12 +24,15 @@ from xhtml2pdf import pisa
 # from django_xhtml2pdf.utils import pdf_decorator
 from django.contrib.staticfiles import finders
 
+from django.contrib import messages
+import logging
+logger = logging.getLogger(__name__)
+
 class CashMovementView(LoginRequiredMixin, ValidatePermissionMixin, ListView):
     model = CashMovement
     template_name = 'cashMovement/list.html'
     permission_required = 'view_cashmovement'
 
-    @method_decorator(csrf_exempt)
     def dispatch(self, request, *args, **kwargs):
         return super().dispatch(request, *args, **kwargs)
 
@@ -52,8 +55,7 @@ class CashMovementView(LoginRequiredMixin, ValidatePermissionMixin, ListView):
                     item['date_time'] = hora_local.strftime('%d-%m-%Y %I:%M %p')
                     data.append(item)
             elif action == 'delete':
-                group = request.user.groups.first()
-                if group.id != 1:
+                if not request.user.is_superuser:
                     data['error'] = 'Disculpe, usted no tiene permisos para ejecutar esta acción'
                 else:
                     with transaction.atomic():
@@ -63,7 +65,8 @@ class CashMovementView(LoginRequiredMixin, ValidatePermissionMixin, ListView):
             else:
                 data['error'] = 'Ha ocurrido un error'
         except Exception as e:
-            data['error'] = str(e)
+            log_error(logger, e, '[%s] error en acción=%s usuario=%s', __name__, request.POST.get('action'), request.user)
+            data['error'] = error_message(e)
         return JsonResponse(data, safe=False)
     
     def get_context_data(self, **kwargs):
@@ -83,35 +86,7 @@ class CreditReportPdfView(LoginRequiredMixin, ValidatePermissionMixin, ListView)
     permission_required = 'view_credit'
 
     def link_callback(self, uri, rel):
-            """
-            Convert HTML URIs to absolute system paths so xhtml2pdf can access those
-            resources
-            """
-            result = finders.find(uri)
-            if result:
-                    if not isinstance(result, (list, tuple)):
-                            result = [result]
-                    result = list(os.path.realpath(path) for path in result)
-                    path=result[0]
-            else:
-                    sUrl = settings.STATIC_URL        # Typically /static/
-                    sRoot = settings.STATIC_ROOT      # Typically /home/userX/project_static/
-                    mUrl = settings.MEDIA_URL         # Typically /media/
-                    mRoot = settings.MEDIA_ROOT       # Typically /home/userX/project_static/media/
-
-                    if uri.startswith(mUrl):
-                            path = os.path.join(mRoot, uri.replace(mUrl, ""))
-                    elif uri.startswith(sUrl):
-                            path = os.path.join(sRoot, uri.replace(sUrl, ""))
-                    else:
-                            return uri
-
-            # make sure that file exists
-            if not os.path.isfile(path):
-                    raise Exception(
-                            'media URI must start with %s or %s' % (sUrl, mUrl)
-                    )
-            return path
+        return resolve_pdf_uri(uri)
 
     def getCredit(self, start, end):
         data = []
@@ -121,8 +96,8 @@ class CreditReportPdfView(LoginRequiredMixin, ValidatePermissionMixin, ListView)
                 item = c.toJSON()
                 item['dateformat'] = c.last_credit_date.strftime('%d/%m/%Y')
                 data.append(item)
-        except:
-            pass
+        except Exception:
+            logger.exception('[%s] error armando datos del reporte', __name__)
         return data
     
     # @pdf_decorator(pdfname='new_filename.pdf')
@@ -160,7 +135,8 @@ class CreditReportPdfView(LoginRequiredMixin, ValidatePermissionMixin, ListView)
                 link_callback=self.link_callback    
             )
             return response
-        except:
-            pass
+        except Exception as e:
+            log_error(logger, e, '[%s] error generando PDF usuario=%s', __name__, request.user)
+            messages.error(request, 'No se pudo generar el PDF. Intenta de nuevo o avisa al administrador.')
         return HttpResponseRedirect(reverse_lazy('crud:credit_list'))
 
