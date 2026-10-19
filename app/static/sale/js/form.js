@@ -699,7 +699,7 @@ $(function () {
     } else if (select_cli == '') {
       alertSweetErrorProducts('Faltan los datos del Cliente');
       return false;
-    } else if (check1 != true && check2 != true) {
+    } else if (!window.BUDGET_ID && check1 != true && check2 != true) {
       alertSweetErrorProducts('Seleccione el Método de Pago');
       return false;
     } else if ($('select[name="method_pay1"]').val() == '') {
@@ -711,13 +711,18 @@ $(function () {
       let form = document.getElementById('formSale');
       let parameters = new FormData(form);
       parameters.append('sales', JSON.stringify(salesPayload()));
-      parameters.append('action', 'addBudget');
+      parameters.append('action', window.BUDGET_ID ? 'updateBudget' : 'addBudget');
       parameters.append('sede', sede);
       submit_with_ajax(
         window.location.pathname,
         parameters,
         function (response) {
           window.open(`/panel/presupuesto/pdf/${response.id}/`, '_blank');
+          // Editando un presupuesto: la pantalla vuelve a una facturación nueva (sin ?budget)
+          if (window.BUDGET_ID) {
+            window.location.href = window.location.pathname;
+            return;
+          }
           window.location.reload();
           location.href = '#top';
         }

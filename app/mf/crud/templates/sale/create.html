@@ -251,9 +251,15 @@
         <button id="sale" type="submit" class="btn btn-outline-success">
             <i class="fas fa-check"></i> Registrar venta
         </button>
+        {% if budget %}
+        <button id="budget" data-update="1" type="button" class="btn btn-outline-info">
+            <i class="fas fa-save"></i> Guardar cambios al presupuesto
+        </button>
+        {% else %}
         <button id="budget" type="button" class="btn btn-outline-info">
             <i class="fas fa-file-invoice"></i> Generar presupuesto
         </button>
+        {% endif %}
         <button id="product" type="button" class="btn btn-outline-info btnAdd">
             <i class="fas fa-plus"></i> Registrar Producto
         </button>

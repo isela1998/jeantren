@@ -232,40 +232,11 @@ class SaleCreateView(LoginRequiredMixin, ValidatePermissionMixin, CreateView):
 
                 c.description = request.POST['description']
                 c.save()
-            elif action == 'addBudget':
-                datejoined = date.today().strftime('%Y-%m-%d')
-                dolar = Dolar.objects.using(db).get(pk=1)
-                dl = float(dolar.dolar)
-                
+            elif action in ('addBudget', 'updateBudget'):
                 try:
-                    with transaction.atomic():
-                        sales = json.loads(request.POST['sales'])
-                        sale = Budget()
-                        sale.user = request.user.username
-                        sale.datejoined = datejoined
-                        sale.client_id = int(request.POST['searchClient'])
-                        sale.subtotal = float(request.POST['quantity_dolars']) + float(sales['discount'])
-                        sale.discount = float(sales['discount'])
-                        sale.total = float(request.POST['quantity_dolars'])
-                        sale.description = request.POST['description']
-                        sale.rate = float(dl)
-                        sale.budget_number = self.get_lastet_budget()
-                        sale.save(using=db)              
-
-                        for i in sales['products']:
-                            det = DetBudget()
-                            det.budget_id = sale.id
-                            det.prod_id = i['id']
-                            det.quantity = float(i['quantity'])
-                            det.price = float(i['price_dl'])
-                            det.total = float(i['quantity']) * float(i['price_dl'])
-                            det.rate = float(dl)
-                            det.save(using=db)
-                        data = {
-                            'id': sale.id,
-                        }
+                    data = {'id': self._save_budget(db, request.POST, request.user, update=(action == 'updateBudget'))}
                 except Exception as e:
-                    log_error(logger, e, '[sale.addBudget] usuario=%s', request.user)
+                    log_error(logger, e, '[sale.%s] usuario=%s', action, request.user)
                     data = {
                         'error': error_message(e)
                     }
@@ -558,6 +529,46 @@ class SaleCreateView(LoginRequiredMixin, ValidatePermissionMixin, CreateView):
             }
 
         return data
+
+    def _save_budget(self, db, post, user, update=False):
+        """Crea un presupuesto nuevo o, con update=True, reemplaza los datos del presupuesto
+        indicado en budget_id (conserva su número, fecha y vendedor original)."""
+        dolar = Dolar.objects.using(db).get(pk=1)
+        dl = float(dolar.dolar)
+        with transaction.atomic(using=db):
+            sales = json.loads(post['sales'])
+            if update:
+                budget_id = post.get('budget_id', '')
+                budget = Budget.objects.using(db).select_for_update().filter(pk=budget_id).first() if budget_id.isdigit() else None
+                if budget is None:
+                    raise UserError('El presupuesto que intenta modificar ya no existe')
+                invoiced = budget.active_sale()
+                if invoiced is not None:
+                    raise UserError('El presupuesto {} ya fue facturado (factura {}) y no se puede modificar.'.format(budget.budget_number, invoiced.invoice_number))
+                budget.detbudget_set.all().delete()
+            else:
+                budget = Budget()
+                budget.user = user.username
+                budget.datejoined = date.today().strftime('%Y-%m-%d')
+                budget.budget_number = self.get_lastet_budget()
+            budget.client_id = int(post['searchClient'])
+            budget.subtotal = float(post['quantity_dolars']) + float(sales['discount'])
+            budget.discount = float(sales['discount'])
+            budget.total = float(post['quantity_dolars'])
+            budget.description = post['description']
+            budget.rate = float(dl)
+            budget.save(using=db)
+
+            for i in sales['products']:
+                det = DetBudget()
+                det.budget_id = budget.id
+                det.prod_id = i['id']
+                det.quantity = float(i['quantity'])
+                det.price = float(i['price_dl'])
+                det.total = float(i['quantity']) * float(i['price_dl'])
+                det.rate = float(dl)
+                det.save(using=db)
+        return budget.id
 
     def _budget_origin(self, db, post):
         """Presupuesto del que viene la venta (opcional): debe existir y no estar ya facturado.
