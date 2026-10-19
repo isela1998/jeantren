@@ -32,9 +32,10 @@ logger = logging.getLogger(__name__)
 def _det_credit_relations(qs):
     """Precarga las relaciones que usa DetCredit.toJSON() (evita consultas N+1)."""
     return qs.select_related(
-        'method_pay', 'sale__client', 'sale__method_pay', 'sale__method_pay1', 'sale__method_pay2'
+        'method_pay', 'sale__client', 'sale__method_pay', 'sale__method_pay1', 'sale__method_pay2', 'sale__vehicle'
     ).prefetch_related(
-        Prefetch('sale__detsale_set', queryset=DetSale.objects.select_related('prod__category', 'prod__type_product'))
+        Prefetch('sale__detsale_set', queryset=DetSale.objects.select_related('prod__category', 'prod__type_product')),
+        'sale__sale_mechanics__employee',
     )
 
 

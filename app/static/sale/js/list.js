@@ -21,6 +21,14 @@ function details_vents(d) {
   } else if (d.status == 2) {
     html += `<hr>`;
   }
+  if (d.includes_workshop) {
+    html += '<span><b>Servicio de taller:</b></span><br>';
+    if (d.vehicle) {
+      html += `<span>Vehículo: ${escapeHtml(d.vehicle.plate)} - ${escapeHtml(d.vehicle.brand)} ${escapeHtml(d.vehicle.model)}</span><br>`;
+    }
+    let mechanics = (d.mechanics || []).map((m) => `${escapeHtml(m.names)} (${m.pay_percentage}%)`).join(', ');
+    html += `<span>Mecánicos: ${mechanics || '-'}</span><hr>`;
+  }
   html += '<span><b>PRODUCTOS:</b></span><hr>';
   $.each(d.det, function (key, value) {
     html += `<span> ${escapeHtml(value.prod.brand)} ${escapeHtml(value.prod.product)} (${escapeHtml(value.prod.type_product.name)})</span><br>`;

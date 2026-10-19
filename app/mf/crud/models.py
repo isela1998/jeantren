@@ -323,6 +323,8 @@ class Sale(models.Model):
     cancelled_by = models.CharField(max_length=255, null=True, blank=True, verbose_name='Anulada por')
     cancelled_at = models.DateTimeField(null=True, blank=True, verbose_name='Fecha de anulación')
     cancel_reason = models.CharField(max_length=255, null=True, blank=True, verbose_name='Motivo de anulación')
+    includes_workshop = models.BooleanField(default=False, verbose_name='Incluye servicio de taller')
+    vehicle = models.ForeignKey(Vehicle, on_delete=models.PROTECT, null=True, blank=True, related_name='sales', verbose_name='Vehículo')
 
     def __str__(self):
         return '{}.{}'.format(self.client.names, self.client.ci)
@@ -344,6 +346,11 @@ class Sale(models.Model):
         item['rate'] = format(self.rate, '.2f')
         item['det'] = [i.toJSON() for i in self.detsale_set.all()]
         item['cancelled_at'] = timezone.localtime(self.cancelled_at).strftime('%d/%m/%Y %I:%M %p') if self.cancelled_at else ''
+        item['vehicle'] = self.vehicle.toJSON() if self.vehicle_id else None
+        item['mechanics'] = [
+            {'names': m.employee.names, 'pay_percentage': format(m.pay_percentage, '.2f')}
+            for m in self.sale_mechanics.all()
+        ]
         return item
     
     class Meta:
@@ -375,6 +382,27 @@ class DetSale(models.Model):
         verbose_name = 'Detalle de Venta'
         verbose_name_plural = 'Detalle de Ventas'
         ordering = ['id']
+
+class SaleMechanic(models.Model):
+    """
+    Mecánico que atendió el servicio de taller de una venta. pay_percentage es una
+    COPIA del porcentaje del empleado al momento de la venta: si luego se cambia el
+    porcentaje del empleado, las ventas pasadas no se alteran.
+    """
+    sale = models.ForeignKey(Sale, on_delete=models.CASCADE, related_name='sale_mechanics')
+    employee = models.ForeignKey(Employee, on_delete=models.PROTECT, related_name='sale_mechanics', verbose_name='Mecánico')
+    pay_percentage = models.DecimalField(default=0.00, max_digits=5, decimal_places=2, verbose_name='% de pago (al momento de la venta)')
+
+    def __str__(self):
+        return '{} - Venta #{}'.format(self.employee.names, self.sale_id)
+
+    class Meta:
+        verbose_name = 'Mecánico de la venta'
+        verbose_name_plural = 'Mecánicos de la venta'
+        ordering = ['id']
+        constraints = [
+            models.UniqueConstraint(fields=['sale', 'employee'], name='unique_mecanico_por_venta'),
+        ]
 
 class Credit(models.Model):
     client = models.ForeignKey(Client, on_delete=models.PROTECT)

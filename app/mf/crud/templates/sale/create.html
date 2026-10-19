@@ -132,6 +132,9 @@
                                         <label class="large">Cliente</label>
                                     </div>
                                     <div class="text-right" style="margin-bottom: 0rem!important;">
+                                        <button type="button" id="btnWorkshop" class="btn btn-outline-secondary"
+                                            title="Servicio de taller: vehículo y mecánicos" disabled><i
+                                                class="fas fa-car"></i></button>
                                         <button type="button" name="new_client" id="new_client"
                                             class="btn btn-outline-info btnAddClient"><i class="fas fa-plus"></i><i
                                                 class="fas fa-user"></i> Nuevo
@@ -143,6 +146,16 @@
                                         class="form-control select2">
                                         <option value="{{ cli.id }}">{{ cli.names }} {{ cli.ci }}</option>
                                     </select>
+                                </div>
+                                <div id="boxWorkshop" class="mb-2">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" name="includes_workshop"
+                                            id="includes_workshop">
+                                        <label class="form-check-label" for="includes_workshop">Incluye servicio de
+                                            taller</label>
+                                    </div>
+                                    <small id="workshopSummary" style="display: none;"></small>
+                                    <div id="workshopHidden"></div>
                                 </div>
                                 <div id="cheksPayMethods" class="form-group">
                                     <hr>
@@ -250,6 +263,85 @@
     </div>
 </form>
 
+<!-- Modal Servicio de taller: vehículo y mecánicos (sin <form>) -->
+<div class="modal fade" id="modalWorkshop" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><b><i class="fas text-primary fa-car"></i> Servicio de taller</b></h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="container-fluid">
+                    <div class="row">
+                        <div class="col-12 col-md-6">
+                            <h6><b>Vehículo del cliente</b></h6>
+                            <select id="workshopVehicleSelect" class="form-control"></select>
+                            <small id="workshopVehicleNote" class="text-muted"></small>
+                            <div class="mt-2">
+                                <a href="#" id="toggleAssociate"><i class="fas fa-search"></i> Buscar por placa / asociar otro
+                                    vehículo</a>
+                            </div>
+                            <div id="boxVehicleAssociate" class="mt-2" style="display: none;">
+                                <div class="d-flex flex-row flex-nowrap">
+                                    <div class="form-group" style="width: 60%;">
+                                        <label for="vehicle_plate">{{ formVehicle.plate.label }}:</label>
+                                        {{ formVehicle.plate }}
+                                    </div>
+                                    <div class="form-group" style="width: 40%; padding-left: 8px;">
+                                        <label>&nbsp;</label>
+                                        <button type="button" id="btnFindVehicle" class="btn btn-outline-info btn-block">
+                                            <i class="fas fa-search"></i> Buscar</button>
+                                    </div>
+                                </div>
+                                <p id="vehicleFindNote" class="text-info" style="display: none;"></p>
+                                <div class="d-flex flex-row flex-nowrap">
+                                    <div class="form-group" style="width: 50%; padding-right: 4px;">
+                                        <label for="vehicle_brand">{{ formVehicle.brand.label }}:</label>
+                                        {{ formVehicle.brand }}
+                                    </div>
+                                    <div class="form-group" style="width: 50%; padding-left: 4px;">
+                                        <label for="vehicle_model">{{ formVehicle.model.label }}:</label>
+                                        {{ formVehicle.model }}
+                                    </div>
+                                </div>
+                                <div class="form-group">
+                                    <label for="vehicle_features">{{ formVehicle.features.label }}:</label>
+                                    {{ formVehicle.features }}
+                                </div>
+                                <button type="button" id="btnSaveVehicle" class="btn btn-outline-info btn-block">
+                                    <i class="fas fa-link"></i> Asociar al cliente</button>
+                            </div>
+                        </div>
+                        <div class="col-12 col-md-6">
+                            <h6><b>Mecánico(s) que atendieron</b></h6>
+                            <input type="text" id="mechanicFilter" class="form-control mb-2" placeholder="Buscar mecánico..."
+                                autocomplete="off">
+                            <div id="mechanicList" style="max-height: 260px; overflow-y: auto;">
+                                {% for m in mechanics %}
+                                <div class="form-check mechanic-item" data-name="{{ m.names|lower }}">
+                                    <input class="form-check-input chk-mechanic" type="checkbox" id="mechanic_{{ m.id }}"
+                                        value="{{ m.id }}" data-name="{{ m.names }}">
+                                    <label class="form-check-label" for="mechanic_{{ m.id }}">{{ m.names }}</label>
+                                </div>
+                                {% empty %}
+                                <small class="text-danger">No hay empleados activos con cargo de taller registrados.</small>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-dismiss="modal">Cancelar</button>
+                <button type="button" id="btnAcceptWorkshop" class="btn btn-outline-info">
+                    <i class="fas fa-check"></i> Aceptar</button>
+            </div>
+        </div>
+    </div>
+</div>
 <div class="modal fade" id="modalClient" tabindex="-1" aria-labelledby="exampleModalLabel" aria-hidden="true">
     <form method="post" action="." id="formClient">
         <div class="modal-dialog modal-lg">
