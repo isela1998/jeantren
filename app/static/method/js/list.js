@@ -22,7 +22,7 @@ function getData() {
       },
       dataSrc: '',
     },
-    columns: [{ data: 'name', render: $.fn.dataTable.render.text() }, { data: 'type_symbol' }, { data: 'name' }],
+    columns: [{ data: 'name', render: $.fn.dataTable.render.text() }, { data: 'type_symbol' }, { data: 'es_cashea' }, { data: 'name' }],
     dom: '<"myCustomClass"f>rt<"bottom"lp><"clear">',
     fnDrawCallback: function () {
       $("input[type='search']").attr('id', 'searchBox');
@@ -33,8 +33,15 @@ function getData() {
     },
     columnDefs: [
       {
+        targets: [-3],
+        class: 'text-center',
+      },
+      {
         targets: [-2],
         class: 'text-center',
+        render: function (data) {
+          return data ? '<span class="badge badge-info text-white">Cashea</span>' : '';
+        },
       },
       {
         targets: [-1],
@@ -88,6 +95,7 @@ $(function () {
       $('input[name="id"]').val(data.id);
       $('input[name="name"]').val(data.name);
       $('select[name="type_symbol"]').val(data.type_symbol);
+      $('input[name="es_cashea"]').prop('checked', data.es_cashea);
       $('#modalMethod').modal('show');
     })
     .on('click', 'a[rel="delete"]', function () {

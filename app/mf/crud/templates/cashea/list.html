@@ -1,0 +1,218 @@
+{% extends 'list.html' %}
+{% load static %}
+
+{% block head_list %}
+<script src="{% static 'lib/moment-2.25.3/moment-with-locales.js' %}"></script>
+<script src="{% static 'lib/tempusdominus-bootstrap-4/tempusdominus-bootstrap-4.min.js' %}"></script>
+<link href="{% static 'lib/tempusdominus-bootstrap-4/tempusdominus-bootstrap-4.min.css' %}" rel="stylesheet" />
+
+<script src="{% static 'cashea/js/list.js' %}"></script>
+{% endblock %}
+
+{% block grow1 %}
+<div class="d-flex flex-wrap justify-content-end align-items-center">
+    <div class="d-flex flex-nowrap mr-2 mb-1">
+        <select id="filtroEstatus" class="form-control">
+            <option value="pendiente" selected>Pendiente</option>
+            <option value="conciliado">Conciliado</option>
+            <option value="anulado">Anulado</option>
+            <option value="todos">Todos</option>
+        </select>
+    </div>
+    <div class="d-flex flex-nowrap mb-1">
+        <input type="date" class="form-control" name="input-date" id="input-date">
+        <input type="date" class="form-control" name="input-date-2" id="input-date-2">
+    </div>
+</div>
+{% endblock %}
+
+{% block columns %}
+<div class="d-flex flex-wrap justify-content-end mt-2">
+    <div class="badge badge-warning mr-2" style="font-size: 0.9rem;">
+        Pendiente: $<span id="resumenTotalPendiente">0.00</span> (<span id="resumenCantidadPendiente">0</span>)
+    </div>
+    <div class="badge badge-success" style="font-size: 0.9rem;">
+        Conciliado en el período: $<span id="resumenTotalConciliado">0.00</span>
+    </div>
+</div>
+<tr>
+    <th scope="col" style="width: 8%;">Fecha venta</th>
+    <th scope="col" style="width: 10%;">Factura</th>
+    <th scope="col" style="width: 20%;">Cliente</th>
+    <th scope="col" style="width: 15%;">ID Transacción</th>
+    <th scope="col" style="width: 12%;">Monto financiado</th>
+    <th scope="col" style="width: 10%;">Estatus</th>
+    <th scope="col" style="width: 10%;">Conciliación</th>
+</tr>
+{% endblock %}
+
+{% block rows %}
+{% endblock %}
+
+{% block buttons_list %}
+<a href="#" class="btn btn-outline-info btn-conciliar">
+    <i class="fas fa-check-double"></i> <span> Conciliar pagos </span></a>
+<a href="#" class="btn btn-outline-secondary btn-historial">
+    <i class="fas fa-history"></i> <span> Historial de conciliaciones </span></a>
+{% endblock %}
+
+{% block javascript %}
+<!-- Modal Conciliar -->
+<div class="modal fade" id="modalConciliar" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <form id="formConciliar">
+                <input type="hidden" name="action" value="conciliar">
+                <input type="hidden" name="confirm_exceso" value="0">
+                <div class="modal-header">
+                    <h5 class="modal-title"><b><i class="fas text-primary fa-check-double"></i> Conciliar pagos Cashea</b></h5>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+                <div class="modal-body">
+                    <div class="d-flex justify-content-end mb-2">
+                        <div class="form-check">
+                            <input type="checkbox" class="form-check-input" id="checkAllCuentas" checked>
+                            <label class="form-check-label" for="checkAllCuentas">Seleccionar todo</label>
+                        </div>
+                    </div>
+                    <div style="overflow-x:auto; max-height: 300px;">
+                        <table class="table table-sm" id="dataConciliar">
+                            <thead>
+                                <tr>
+                                    <th></th>
+                                    <th>Fecha</th>
+                                    <th>Factura</th>
+                                    <th>Cliente</th>
+                                    <th>ID Transacción</th>
+                                    <th>Monto $</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                    <hr>
+                    <div class="d-flex flex-row flex-wrap">
+                        <div class="form-group" style="width: 33%; padding-right: 5px;">
+                            <label>Total seleccionado ($)</label>
+                            <input type="text" class="form-control text-center" id="totalSeleccionado" value="0.00" readonly>
+                        </div>
+                        <div class="form-group" style="width: 33%; padding-right: 5px;">
+                            <label>Monto recibido de Cashea</label>
+                            <input type="text" class="form-control text-center inputNumberFormat" name="monto_recibido"
+                                id="monto_recibido" autocomplete="off">
+                        </div>
+                        <div class="form-group" style="width: 34%;">
+                            <label>Comisión / Diferencia</label>
+                            <input type="text" class="form-control text-center" id="comisionCalculada" value="0.00" readonly>
+                        </div>
+                    </div>
+                    <div class="d-flex flex-row flex-wrap">
+                        <div class="form-group" style="width: 33%; padding-right: 5px;">
+                            <label>Moneda recibida</label>
+                            <select name="moneda" id="moneda" class="form-control">
+                                <option value="$">$</option>
+                                <option value="Bs">Bs</option>
+                            </select>
+                        </div>
+                        <div class="form-group" id="groupTasa" style="width: 33%; padding-right: 5px; display: none;">
+                            <label>Tasa de cambio ($ &rarr; Bs)</label>
+                            <input type="text" class="form-control text-center inputNumberFormat" name="tasa_cambio"
+                                id="tasa_cambio" autocomplete="off">
+                        </div>
+                        <div class="form-group" style="width: 34%;">
+                            <label>Fecha de depósito</label>
+                            <input type="date" class="form-control" name="fecha_deposito" id="fecha_deposito">
+                        </div>
+                    </div>
+                    <div class="d-flex flex-row flex-wrap">
+                        <div class="form-group" style="width: 50%; padding-right: 5px;">
+                            <label>Método de pago recibido</label>
+                            <select name="metodo_pago" class="form-control">
+                                {% for m in methods %}
+                                <option value="{{ m.id }}">{{ m.name }} ({{ m.type_symbol }})</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="form-group" style="width: 50%;">
+                            <label>Referencia del depósito</label>
+                            <input type="text" class="form-control" name="referencia" autocomplete="off">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Observaciones</label>
+                        <textarea name="observaciones" class="form-control" rows="2"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="submit" id="btnSubmitConciliar" class="btn btn-outline-info btn-block">
+                        <i class="fas fa-save"></i> Conciliar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Historial de conciliaciones -->
+<div class="modal fade" id="modalHistorial" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><b><i class="fas text-primary fa-history"></i> Historial de conciliaciones</b></h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div style="overflow-x:auto;">
+                    <table class="table" id="dataHistorial">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Fecha depósito</th>
+                                <th>Cuentas</th>
+                                <th>Total sel. $</th>
+                                <th>Recibido $</th>
+                                <th>Comisión $</th>
+                                <th>Estatus</th>
+                                <th>Opciones</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Detalle de una conciliación -->
+<div class="modal fade" id="modalDetalleConciliacion" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><b><i class="fas text-primary fa-list"></i> Cuentas incluidas</b></h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div style="overflow-x:auto;">
+                    <table class="table" id="dataDetalle">
+                        <thead>
+                            <tr>
+                                <th>Factura</th>
+                                <th>Cliente</th>
+                                <th>ID Transacción</th>
+                                <th>Monto $</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

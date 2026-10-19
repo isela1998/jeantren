@@ -12,10 +12,10 @@ from decimal import Decimal
 from mf.crud.mixins import IsSuperuserMixin, ValidatePermissionMixin
 from django.contrib.auth.mixins import LoginRequiredMixin
 
-from mf.crud.models import Product, Sale, Credit, DetCredit, Budget, DetSale, DetBudget, Client, Method_pay, Dolar, CashMovement
+from mf.crud.models import Product, Sale, Credit, DetCredit, Budget, DetSale, DetBudget, Client, Method_pay, Dolar, CashMovement, CuentaPorCobrarCashea
 from mf.crud.forms import SaleForm, ClientForm, MethodPayForm, ProductForm, CashMovementForm
 from mf.crud.functions import *
-from django.db.models import Case, F, IntegerField, Prefetch, Q, Value, When
+from django.db.models import Case, F, IntegerField, Prefetch, Q, Sum, Value, When
 
 import os
 from django.conf import settings
@@ -78,6 +78,11 @@ class SaleListView(LoginRequiredMixin, ValidatePermissionMixin, ListView):
                     sale = Sale.objects.using(db).select_for_update().get(pk=request.POST['id'])
                     if sale.status == 2:
                         raise UserError('Ya esta venta fue anulada anteriormente')
+                    if CuentaPorCobrarCashea.objects.using(db).filter(venta=sale).exists():
+                        raise UserError(
+                            'Esta venta tiene un pago Cashea asociado y no se puede anular directamente. '
+                            'Contacte a un administrador si de verdad necesita revertirla.'
+                        )
 
                     for i in DetSale.objects.using(db).filter(sale_id=sale.id):
                         Product.objects.using(db).filter(pk=i.prod_id).update(
@@ -309,6 +314,43 @@ class SaleCreateView(LoginRequiredMixin, ValidatePermissionMixin, CreateView):
             data['error'] = error_message(e)
         return JsonResponse(data, safe=False)
 
+    def _cashea_payment(self, post, methods, receiveds, rate):
+        """
+        Detecta si alguno de los 3 pagos de la venta es Cashea (compra ahora, paga
+        después): si es así, exige y valida el ID de transacción y devuelve
+        (id_transaccion, monto_financiado_usd). Si ninguno lo es devuelve
+        (None, None) y no se crea ninguna cuenta por cobrar.
+
+        monto_financiado siempre queda en $ (si el método usado cobra en Bs se
+        convierte con la tasa de la venta) para que sume directo contra
+        'Ventas a crédito' en el reporte, sin lógica de moneda aparte.
+        """
+        cashea_method = Method_pay.objects.filter(es_cashea=True).first()
+        if cashea_method is None:
+            return None, None
+
+        cashea_slots = [
+            (method_id, amount) for method_id, amount in zip(methods, receiveds)
+            if int(method_id) == cashea_method.id
+        ]
+        if not cashea_slots:
+            return None, None
+        if len(cashea_slots) > 1:
+            raise UserError('Solo puede haber un pago con Cashea por venta.')
+
+        _, amount = cashea_slots[0]
+        if amount <= 0:
+            raise UserError('El monto financiado por Cashea debe ser mayor que 0.')
+
+        transaction_id = (post.get('cashea_transaction_id') or '').strip()
+        if not transaction_id:
+            raise UserError('Debe ingresar el ID de transacción de Cashea.')
+        if CuentaPorCobrarCashea.objects.filter(id_transaccion_cashea=transaction_id).exists():
+            raise UserError('Ese ID de transacción de Cashea ya fue registrado en otra venta.')
+
+        monto_financiado = amount if cashea_method.type_symbol == '$' else (amount / rate).quantize(Decimal('0.01'))
+        return transaction_id, monto_financiado
+
     def addSale(self, db, requestPOST, requestUser):
         data = {}
         datejoined = date.today().strftime('%Y-%m-%d')
@@ -366,8 +408,23 @@ class SaleCreateView(LoginRequiredMixin, ValidatePermissionMixin, CreateView):
                     sale.received2 = Decimal('0.00')
                     sale.exchange2 = Decimal('0.00')
                     sale.status = 1
-                    
+
+                cashea_transaction_id, cashea_monto = (None, None)
+                if type_sale == 'option1':
+                    cashea_transaction_id, cashea_monto = self._cashea_payment(
+                        requestPOST,
+                        (sale.method_pay_id, sale.method_pay1_id, sale.method_pay2_id),
+                        (sale.received, sale.received1, sale.received2),
+                        dl,
+                    )
+
                 sale.save(using=db)
+
+                if cashea_transaction_id is not None:
+                    CuentaPorCobrarCashea.objects.using(db).create(
+                        venta=sale, id_transaccion_cashea=cashea_transaction_id,
+                        monto_financiado=cashea_monto, fecha_venta=sale.datejoined,
+                    )
 
                 if saveCreditDetail:
                     try:
@@ -476,6 +533,8 @@ class SaleCreateView(LoginRequiredMixin, ValidatePermissionMixin, CreateView):
         context['formProduct'] = ProductForm()
         context['formCashMovement'] = CashMovementForm()
         context['methods'] = self.get_methods_pay()
+        cashea_method = Method_pay.objects.filter(es_cashea=True).first()
+        context['cashea_method_id'] = cashea_method.id if cashea_method else None
         context['action'] = 'add'
         context['dl'] = get_dollar()
         context['det'] = []
@@ -614,7 +673,7 @@ class SalesPdfView(LoginRequiredMixin, ValidatePermissionMixin, ListView):
     def getByTypeSales(self, start, end, exchange_rate):
         data = {}
         cash = credit = payments = 0
-        acumulado_usd = acumulado_bs = totalCredit = totalPayments = 0.0
+        acumulado_usd = acumulado_bs = totalCredit = totalPayments = totalCashea = 0.0
 
         try:
             allPayments = DetCredit.objects.filter(last_credit_date__gte=start, last_credit_date__lte=end).exclude(operation='+').exclude(status=0).exclude(status=2)
@@ -623,15 +682,16 @@ class SalesPdfView(LoginRequiredMixin, ValidatePermissionMixin, ListView):
             for a in allSales:
                 if a.type_sale == 'Al Contado':
                     cash += 1
-                    if a.method_pay and a.received > 0:
+                    # La porción pagada con Cashea no es caja: es una cuenta por cobrar (se reporta aparte)
+                    if a.method_pay and a.received > 0 and not a.method_pay.es_cashea:
                         if str(a.method_pay.type_symbol).strip() == 'Bs': acumulado_bs += float(a.received)
                         else: acumulado_usd += float(a.received)
                     
-                    if a.method_pay1 and a.received1 > 0:
+                    if a.method_pay1 and a.received1 > 0 and not a.method_pay1.es_cashea:
                         if str(a.method_pay1.type_symbol).strip() == 'Bs': acumulado_bs += float(a.received1)
                         else: acumulado_usd += float(a.received1)
                             
-                    if a.method_pay2 and a.received2 > 0:
+                    if a.method_pay2 and a.received2 > 0 and not a.method_pay2.es_cashea:
                         if str(a.method_pay2.type_symbol).strip() == 'Bs': acumulado_bs += float(a.received2)
                         else: acumulado_usd += float(a.received2)
                     
@@ -642,13 +702,29 @@ class SalesPdfView(LoginRequiredMixin, ValidatePermissionMixin, ListView):
             for a in allPayments:
                 payments += 1
                 totalPayments += float(a.quantity)
-                
+
+            totalCashea = float(
+                CuentaPorCobrarCashea.objects.filter(venta__in=allSales)
+                .exclude(estatus='anulado')
+                .aggregate(total=Sum('monto_financiado'))['total'] or 0
+            )
+
+            # Cuando Cashea liquida un lote (ConciliacionCashea) ese ingreso SÍ es caja real:
+            # se suma a los abonos igual que un abono de crédito.
+            cuentas_conciliadas = CuentaPorCobrarCashea.objects.filter(
+                estatus='conciliado',
+                conciliacion__fecha_deposito__gte=start, conciliacion__fecha_deposito__lte=end,
+            )
+            payments += cuentas_conciliadas.count()
+            totalPayments += float(cuentas_conciliadas.aggregate(total=Sum('monto_financiado'))['total'] or 0)
+
             totalCash = acumulado_usd + round(acumulado_bs / float(exchange_rate), 2)
                 
             data = {
                 'cash': cash, 'credit': credit, 'payments': payments,
                 'totalCash': round(totalCash, 2),
                 'totalCredit': round(totalCredit, 2),
+                'totalCashea': round(totalCashea, 2),
                 'totalPayments': round(totalPayments, 2),
             }
         except Exception as e:
@@ -695,6 +771,21 @@ class SalesPdfView(LoginRequiredMixin, ValidatePermissionMixin, ListView):
                     'quantityBs': quantityBs
                 }
                 data.append(detail)
+
+            # Una fila por cuenta Cashea conciliada en el rango (liquidaciones recibidas)
+            cuentas_conciliadas = (CuentaPorCobrarCashea.objects
+                                   .filter(estatus='conciliado',
+                                           conciliacion__fecha_deposito__gte=start,
+                                           conciliacion__fecha_deposito__lte=end)
+                                   .select_related('venta', 'conciliacion__metodo_pago'))
+            for c in cuentas_conciliadas:
+                data.append({
+                    'date': c.conciliacion.fecha_deposito.strftime('%d/%m/%Y'),
+                    'client': f'Cashea - Factura #{c.venta.invoice_number}',
+                    'method': c.conciliacion.metodo_pago.name,
+                    'quantity': float(c.monto_financiado),
+                    'quantityBs': 0,
+                })
         except Exception:
             logger.exception('[%s] error armando datos del reporte', __name__)
         return data
@@ -870,7 +961,7 @@ class SalesPdfView(LoginRequiredMixin, ValidatePermissionMixin, ListView):
             totalTypeSales = 0
             try:
                 totalIncome = float(typeSales['totalCash']) + float(typeSales['totalPayments'])
-                totalTypeSales = float(typeSales['totalCash']) + float(typeSales['totalCredit']) + float(typeSales['totalPayments'])
+                totalTypeSales = float(typeSales['totalCash']) + float(typeSales['totalCredit']) + float(typeSales.get('totalCashea', 0)) + float(typeSales['totalPayments'])
             except:
                 pass
 

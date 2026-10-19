@@ -14,7 +14,7 @@ Cada fase se desarrolla en una rama nueva desde `master`, se prueba en local y, 
 - **Formulario "Incrementar cantidad":** solo debe mostrar la cantidad.
 
 ## Fases
-1. **Catálogos:** Cargos, Empleados, Vehículos de clientes, garantía en productos, corrección del formulario de incrementar y buscador por palabras. — *en pruebas*
-2. **Cashea.**
+1. **Catálogos:** Cargos, Empleados, Vehículos de clientes, garantía en productos, corrección del formulario de incrementar y buscador por palabras. — *fusionada*
+2. **Cashea** (+ campo de garantía junto al producto en el formulario). — *en pruebas*
 3. **Servicio de taller en ventas** (casilla, vehículo obligatorio, mecánicos con porcentaje).
 4. **Presupuesto → factura.**

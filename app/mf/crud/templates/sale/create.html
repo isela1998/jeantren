@@ -211,6 +211,11 @@
                                         </div>
                                     </div>
                                 </div>
+                                <div class="form-group" id="boxCashea" style="display: none;">
+                                    <label for="cashea_transaction_id">ID de transacción Cashea</label>
+                                    <input type="text" class="form-control" name="cashea_transaction_id"
+                                        id="cashea_transaction_id" autocomplete="off">
+                                </div>
                                 <div class="form-group">
                                     <label for="id_discount">Descuento en dólares ($):</label>
                                     <input class="form-control text-center inputNumberFormat" name="discount"
@@ -335,9 +340,15 @@
                                 {{ formProduct.type_product }}
                             </div>
                         </div>
-                        <div class="form-group">
-                            <label>{{ formProduct.product.label }}</label>
-                            {{ formProduct.product }}
+                        <div class="d-flex flex-row flex-nowrap">
+                            <div class="form-group" style="width: 70%;">
+                                <label>{{ formProduct.product.label }}</label>
+                                {{ formProduct.product }}
+                            </div>
+                            <div class="form-group" style="width: 30%; text-align: center;">
+                                <label>{{ formProduct.warranty_days.label }}</label>
+                                {{ formProduct.warranty_days }}
+                            </div>
                         </div>
                         <div class="form-group">
                             <label>{{ formProduct.description.label }}</label>
@@ -355,12 +366,6 @@
                             <div class="form-group wd-30 text-center">
                                 <label>{{ formProduct.quantity.label }}</label>
                                 {{ formProduct.quantity|attr:'autocompletar:off' }}
-                            </div>
-                        </div>
-                        <div class="d-flex flex-row flex-nowrap">
-                            <div class="form-group wd-30">
-                                <label>{{ formProduct.warranty_days.label }}</label>
-                                {{ formProduct.warranty_days }}
                             </div>
                         </div>
                     </div>
@@ -410,6 +415,7 @@
     </form>
 </div>
 <script>
+    window.CASHEA_METHOD_ID = {{ cashea_method_id|default_if_none:"null" }};
     sales.items.dolar1 = {{ dl.dolar1 | safe }};
     sales.items.products = {{ det | safe }};
     sales.list();

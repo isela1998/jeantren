@@ -103,6 +103,16 @@
                         </p>
                     </a>
                 </li>
+                {% if perms.crud.view_cuentaporcobrarcashea %}
+                <li class="nav-item">
+                    <a href="{% url 'crud:cashea_list' %}" class="nav-link">
+                        <i class="nav-icon fas fa-credit-card"></i>
+                        <p class="p-nav">
+                            Cuentas por Cobrar Cashea
+                        </p>
+                    </a>
+                </li>
+                {% endif %}
                 <li class="nav-item">
                     <a href="{% url 'crud:debt_list' %}" class="nav-link">
                         <i class="nav-icon fas fa-comments-dollar"></i>

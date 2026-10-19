@@ -11,6 +11,7 @@ from mf.crud.views.client.views import *
 from mf.crud.views.method.views import *
 from mf.crud.views.sale.views import *
 from mf.crud.views.credit.views import *
+from mf.crud.views.cashea.views import *
 from mf.crud.views.debt.views import *
 from mf.crud.views.budget.views import *
 from mf.crud.views.cashMovement.views import *
@@ -54,6 +55,8 @@ urlpatterns = [
     # Credit
     path('ventas/creditos/', CreditListView.as_view(), name='credit_list'),
     path('ventas/creditos/reporte/pdf/<str:start>/<str:end>/', CreditReportPdfView.as_view(), name='reportCredits'),
+    # Cashea
+    path('ventas/cashea/', CasheaListView.as_view(), name='cashea_list'),
     # Debt
     path('cuentas/pagar/', DebtListView.as_view(), name='debt_list'),
     path('cuentas/pagar/reporte/pdf/<str:start>/<str:end>/', DebtReportPdfView.as_view(), name='reportDebts'),
