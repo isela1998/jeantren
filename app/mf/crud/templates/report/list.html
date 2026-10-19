@@ -50,10 +50,6 @@
                         <input type="date" id="mech_end" class="form-control">
                     </div>
                 </div>
-                <div class="mb-2">
-                    <a href="#" class="mech-range" data-range="week">Esta semana</a> ·
-                    <a href="#" class="mech-range" data-range="lastweek">Semana pasada</a>
-                </div>
                 <div class="form-group">
                     <label for="mech_employee">Mecánico:</label>
                     <select id="mech_employee" class="form-control">
@@ -82,10 +78,6 @@
         return `start=${start}&end=${end}`;
     }
 
-    function isoDate(d) {
-        return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-    }
-
     $('#btnSalesPeriod').on('click', function () {
         let period = validPeriod('#sales_start', '#sales_end');
         if (period) window.open(`/panel/reportes/ventas/pdf/?${period}&workshop=${$('#sales_workshop').val()}`, '_blank');
@@ -94,17 +86,6 @@
     $('#btnMechanicPay').on('click', function () {
         let period = validPeriod('#mech_start', '#mech_end');
         if (period) window.open(`/panel/reportes/mecanicos/pdf/?${period}&employee=${$('#mech_employee').val()}`, '_blank');
-    });
-
-    // Semana de lunes a domingo
-    $('.mech-range').on('click', function (e) {
-        e.preventDefault();
-        let now = new Date();
-        let monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7));
-        if ($(this).data('range') === 'lastweek') monday.setDate(monday.getDate() - 7);
-        let sunday = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 6);
-        $('#mech_start').val(isoDate(monday));
-        $('#mech_end').val(isoDate(sunday));
     });
 
     $('#form-control-sede').on('change', function () {
