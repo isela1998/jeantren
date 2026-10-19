@@ -14,6 +14,8 @@ from mf.crud.views.credit.views import *
 from mf.crud.views.debt.views import *
 from mf.crud.views.budget.views import *
 from mf.crud.views.cashMovement.views import *
+from mf.crud.views.position.views import *
+from mf.crud.views.employee.views import *
 
 app_name = 'crud'
 
@@ -37,6 +39,9 @@ urlpatterns = [
     # Inventary
     path('productos/inventario/pdf/', InventaryPdfView.as_view(), name='inventary_pdf'),
     path('productos/lista/precios/pdf/', WholesaleListPdfView.as_view(), name='wholesale_list_pdf'),
+    # Positions (cargos) and Employees
+    path('cargos/list/', PositionListView.as_view(), name='position_list'),
+    path('empleados/list/', EmployeeListView.as_view(), name='employee_list'),
     # Clients
     path('clientes/', ClientView.as_view(), name='client'),
     # Pay Method

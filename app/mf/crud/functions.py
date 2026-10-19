@@ -3,7 +3,7 @@ from mf.user.models import User
 from django.utils import timezone
 from datetime import date, datetime, timedelta
 from mf.crud.models import Eventos
-from mf.crud.models import CompanyInfo, Dolar
+from mf.crud.models import CompanyInfo, Dolar, Vehicle
 from decimal import InvalidOperation
 from django.core.exceptions import ObjectDoesNotExist, ValidationError
 from django.db import DatabaseError, IntegrityError
@@ -160,6 +160,58 @@ def require_dollar_rate(rate):
     if rate is None or float(rate) <= 0:
         raise UserError('La tasa del dólar no está configurada. Actualízala en el inicio antes de continuar.')
     return rate
+
+
+def parse_warranty_days(raw):
+    """Días de garantía de un producto: entero >= 0 (vacío = 0 = sin garantía)."""
+    raw = str(raw if raw is not None else '').strip()
+    if raw == '':
+        return 0
+    try:
+        days = int(raw)
+    except ValueError:
+        raise UserError('La garantía debe ser un número entero de días.')
+    if days < 0:
+        raise UserError('La garantía no puede ser negativa.')
+    if days > 36500:
+        raise UserError('La garantía indicada es demasiado grande.')
+    return days
+
+
+def normalize_plate(value):
+    """Placa en mayúsculas y sin espacios: 'ab 123 cd' -> 'AB123CD'."""
+    return re.sub(r'\s+', '', (value or '').strip().upper())
+
+
+def associate_vehicle(client, post):
+    """
+    Asocia un vehículo a un cliente a partir de la placa.
+
+    Si la placa ya existe en el sistema se reutiliza ese vehículo (sus datos no
+    se modifican) y solo se asocia al cliente: un mismo vehículo puede ser
+    traído por clientes distintos. Si no existe, se crea con los datos
+    recibidos. Devuelve (vehículo, creado).
+    """
+    plate = normalize_plate(post.get('plate'))
+    if not plate:
+        raise UserError('Debe indicar la placa del vehículo.')
+    if len(plate) > 20:
+        raise UserError('La placa no puede superar los 20 caracteres.')
+
+    vehicle = Vehicle.objects.filter(plate=plate).first()
+    created = False
+    if vehicle is None:
+        brand = (post.get('brand') or '').strip()
+        model = (post.get('model') or '').strip()
+        if not brand or not model:
+            raise UserError('Debe indicar la marca y el modelo del vehículo.')
+        vehicle = Vehicle.objects.create(
+            plate=plate, brand=brand, model=model,
+            features=(post.get('features') or '').strip(),
+        )
+        created = True
+    vehicle.clients.add(client)
+    return vehicle, created
 
 
 def require_perm(user, codename):

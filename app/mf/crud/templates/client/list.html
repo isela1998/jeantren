@@ -78,4 +78,73 @@
         </div>
     </form>
 </div>
+<!-- Modal Vehículos del cliente (sin <form>: el JS de esta pantalla enlaza todos los formularios) -->
+<div class="modal fade" id="modalVehicles" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title-vehicles">
+                    <b><i class="fas text-primary fa-car"></i> Vehículos de <span id="vehiclesClientName"></span></b>
+                </h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="container-fluid">
+                    <input type="hidden" id="vehicleClientId" value="0">
+                    <input type="hidden" id="vehicleId" value="0">
+                    <div style="overflow-x:auto;">
+                        <table class="table table-sm" id="tableVehicles">
+                            <thead>
+                                <tr>
+                                    <th>Placa</th>
+                                    <th>Marca</th>
+                                    <th>Modelo</th>
+                                    <th>Características</th>
+                                    <th class="text-center">Opciones</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                    <hr>
+                    <h6><b id="vehicleFormTitle">Asociar vehículo</b></h6>
+                    <div class="d-flex flex-row flex-nowrap">
+                        <div class="form-group" style="width: 70%;">
+                            <label for="id_plate">{{ formVehicle.plate.label }}:</label>
+                            {{ formVehicle.plate }}
+                        </div>
+                        <div class="form-group" style="width: 30%; padding-left: 8px;">
+                            <label>&nbsp;</label>
+                            <button type="button" id="btnFindVehicle" class="btn btn-outline-info btn-block">
+                                <i class="fas fa-search"></i> Buscar placa</button>
+                        </div>
+                    </div>
+                    <p id="vehicleFindNote" class="text-info" style="display: none;"></p>
+                    <div class="d-flex flex-row flex-nowrap">
+                        <div class="form-group" style="width: 50%; padding-right: 4px;">
+                            <label for="id_brand">{{ formVehicle.brand.label }}:</label>
+                            {{ formVehicle.brand }}
+                        </div>
+                        <div class="form-group" style="width: 50%; padding-left: 4px;">
+                            <label for="id_model">{{ formVehicle.model.label }}:</label>
+                            {{ formVehicle.model }}
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="id_features">{{ formVehicle.features.label }}:</label>
+                        {{ formVehicle.features }}
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" id="btnNewVehicle" class="btn btn-outline-secondary" style="display: none;">
+                    <i class="fas fa-plus"></i> Nuevo</button>
+                <button type="button" id="btnSaveVehicle" class="btn btn-outline-info">
+                    <i class="fas fa-save"></i> Asociar</button>
+            </div>
+        </div>
+    </div>
+</div>
 {% endblock %}

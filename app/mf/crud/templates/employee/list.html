@@ -1,0 +1,91 @@
+{% extends 'list.html' %}
+{% load widget_tweaks %}
+{% load static %}
+
+{% block head_list %}
+<script src="{% static 'employee/js/list.js' %}"></script>
+{% endblock %}
+
+{% block grow1 %}
+{% endblock %}
+
+{% block columns %}
+<tr>
+    <th scope="col" style="width: 28%;">Empleado</th>
+    <th scope="col" style="width: 12%;">Cédula</th>
+    <th scope="col" style="width: 12%;">Teléfono</th>
+    <th scope="col" style="width: 18%;">Cargo</th>
+    <th scope="col" style="width: 10%;">% de pago</th>
+    <th scope="col" style="width: 8%;">Estado</th>
+    <th scope="col" style="width: 12%;">Opciones</th>
+</tr>
+{% endblock %}
+
+{% block rows %}
+
+{% endblock %}
+
+{% block buttons_list %}
+<a class="btn btn-outline-info btnAddEmployee">
+    <i class="fas fa-plus"></i> <i class="fas fa-users"></i> Nuevo Empleado</a>
+{% endblock %}
+
+{% block javascript %}
+<!-- Modal -->
+<div class="modal fade" id="modalEmployee" tabindex="-1" aria-labelledby="exampleModalLabel" aria-hidden="true">
+    <form method="post" action="." enctype="multipart/form-data">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">
+                        <b><i id="i_modal_title" class="fas fa-search"></i><i class="fas text-primary fa-users"></i>
+                            <span></span></b>
+                    </h5>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+                <div class="modal-body">
+                    <div class="container-fluid">
+                        <input name="action" type="hidden" value="add">
+                        <input name="id" id="id" type="hidden" value="0">
+                        <div class="form-group">
+                            <label>{{ form.names.label }}:</label>
+                            {{ form.names }}
+                        </div>
+                        <div class="d-flex flex-row flex-nowrap">
+                            <div class="form-group" style="width: 50%; padding-right: 4px;">
+                                <label>{{ form.ci.label }}:</label>
+                                {{ form.ci }}
+                            </div>
+                            <div class="form-group" style="width: 50%; padding-left: 4px;">
+                                <label>{{ form.phone.label }}:</label>
+                                {{ form.phone }}
+                            </div>
+                        </div>
+                        <div class="d-flex flex-row flex-nowrap">
+                            <div class="form-group" style="width: 65%; padding-right: 4px;">
+                                <label>{{ form.position.label }}:</label>
+                                {{ form.position }}
+                            </div>
+                            <div class="form-group" style="width: 35%; padding-left: 4px;">
+                                <label>{{ form.pay_percentage.label }}:</label>
+                                {{ form.pay_percentage }}
+                            </div>
+                        </div>
+                        <div class="form-check">
+                            {{ form.is_active }}
+                            <label class="form-check-label" for="id_is_active">{{ form.is_active.label }}</label>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="submit" id="btn_submit" class="btn btn-outline-info btn-block"><i
+                            class="fas fa-save"></i>
+                        Guardar</button>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+{% endblock %}

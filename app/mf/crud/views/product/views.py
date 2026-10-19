@@ -100,6 +100,7 @@ class ProductListView(LoginRequiredMixin, ValidatePermissionMixin, TemplateView)
                         p.cost = cost
                         p.price_dl = price_dl
                         p.price_dl_wholesale = float(request.POST['price_dl_wholesale'])
+                        p.warranty_days = parse_warranty_days(request.POST.get('warranty_days'))
                         p.price
                         p.price = price
                         p.price_bs = price_bs
@@ -164,6 +165,7 @@ class ProductListView(LoginRequiredMixin, ValidatePermissionMixin, TemplateView)
                         p.cost = cost
                         p.price_dl = price_dl
                         p.price_dl_wholesale = float(request.POST['price_dl_wholesale'])
+                        p.warranty_days = parse_warranty_days(request.POST.get('warranty_days'))
                         p.price = price
                         p.price_bs = price_bs
                         p.is_wholesale_enabled = request.POST.get('is_wholesale_enabled') == 'on'

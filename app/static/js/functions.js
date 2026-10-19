@@ -251,3 +251,9 @@ function escapeHtml(value) {
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
 }
+
+// Texto corto de garantía para mostrar junto al producto: ' (Gar. 30d)'. Vacío si no tiene garantía.
+function warrantyLabel(days) {
+  let d = parseInt(days) || 0;
+  return d > 0 ? ' (Gar. ' + d + 'd)' : '';
+}

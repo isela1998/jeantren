@@ -88,7 +88,7 @@
             {% for d in sale.detbudget_set.all %}
             <tr {% if forloop.first %}style="padding-top: 3px;" {% endif %}>
                 <td style="font-size: 13px;">{{ d.prod.code }}</td>
-                <td style="font-size: 13px;">{{ d.prod.brand }} {{ d.prod.product }} ({{ d.prod.type_product.name }})
+                <td style="font-size: 13px;">{{ d.prod.brand }} {{ d.prod.product }} ({{ d.prod.type_product.name }}){% if d.prod.warranty_days > 0 %} - Garantía: {{ d.prod.warranty_days }} días{% endif %}
                 </td>
                 <td style="font-size: 13px; text-align: center;">{{ d.quantity }}</td>
                 <td style="font-size: 13px; text-align: center;">{{ d.price|intcomma }}</td>

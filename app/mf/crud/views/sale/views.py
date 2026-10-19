@@ -15,7 +15,7 @@ from django.contrib.auth.mixins import LoginRequiredMixin
 from mf.crud.models import Product, Sale, Credit, DetCredit, Budget, DetSale, DetBudget, Client, Method_pay, Dolar, CashMovement
 from mf.crud.forms import SaleForm, ClientForm, MethodPayForm, ProductForm, CashMovementForm
 from mf.crud.functions import *
-from django.db.models import F, Prefetch, Q
+from django.db.models import Case, F, IntegerField, Prefetch, Q, Value, When
 
 import os
 from django.conf import settings
@@ -145,39 +145,28 @@ class SaleCreateView(LoginRequiredMixin, ValidatePermissionMixin, CreateView):
                 if not term:
                     return JsonResponse(data, safe=False)
 
-                code = Product.objects.using(db).filter(code__icontains=term).exclude(quantity__lte=0).exclude(status=0)[0:10]
-                products = Product.objects.using(db).filter(product__icontains=term).exclude(quantity__lte=0).exclude(status=0)[0:10]
-                brand = Product.objects.using(db).filter(brand__icontains=term).exclude(quantity__lte=0).exclude(status=0)[0:10]
-                for i in code:
-                    exist = 0
-                    item = i.toJSON()
-                    item['text'] = '||'+ i.code +'||' + ' - ' + i.brand + ' ' + i.product + ' (' + i.type_product.name + ') - ' + '$: ' + item['price_dl'] + ' / Bs: ' + item['price_bs']
-                    item['initial'] = i.quantity
-                    for d in data:
-                        if d['id'] == i.id:
-                            exist = 1
-                    if exist == 0:
-                        data.append(item)
-                for i in brand:
-                    exist = 0
-                    item = i.toJSON()
-                    item['text'] = '||'+ i.code +'|| ' + ' - ' + i.brand + ' ' + i.product + ' (' + i.type_product.name + ') - ' + '$: ' + item['price_dl'] + ' / Bs: ' + item['price_bs']
-                    item['initial'] = i.quantity
-                    for d in data:
-                        if d['id'] == i.id:
-                            exist = 1
-                    if exist == 0:
-                        data.append(item)
+                # Búsqueda por palabras: cada palabra debe aparecer en el código, producto,
+                # marca, categoría o tipo, sin importar el orden en que se escriban.
+                products = (Product.objects.using(db)
+                            .select_related('category', 'type_product')
+                            .exclude(quantity__lte=0).exclude(status=0))
+                for word in term.split()[:8]:
+                    products = products.filter(
+                        Q(code__icontains=word) | Q(product__icontains=word) | Q(brand__icontains=word)
+                        | Q(category__name__icontains=word) | Q(type_product__name__icontains=word)
+                    )
+                # Primero el producto cuyo código coincide exactamente con lo escrito
+                products = products.annotate(
+                    exact_code=Case(When(code__iexact=term, then=Value(0)), default=Value(1), output_field=IntegerField())
+                ).order_by('exact_code', 'id')[:20]
                 for i in products:
-                    exist = 0
                     item = i.toJSON()
-                    item['text'] = '||'+ i.code +'|| ' + ' - ' + i.brand + ' ' + i.product + ' (' + i.type_product.name + ') - ' + '$: ' + item['price_dl'] + ' / Bs: ' + item['price_bs']
+                    item['text'] = ('||' + i.code + '|| - ' + i.brand + ' ' + i.product
+                                    + ' (' + i.type_product.name + ')'
+                                    + (' (Gar. {}d)'.format(i.warranty_days) if i.warranty_days > 0 else '')
+                                    + ' - $: ' + item['price_dl'] + ' / Bs: ' + item['price_bs'])
                     item['initial'] = i.quantity
-                    for d in data:
-                        if d['id'] == i.id:
-                            exist = 1
-                    if exist == 0:
-                        data.append(item)
+                    data.append(item)
             elif action == 'search_client':
                 data = []
                 term = request.POST['term']
@@ -308,6 +297,7 @@ class SaleCreateView(LoginRequiredMixin, ValidatePermissionMixin, CreateView):
                         p.brand = request.POST['brand']
                         p.description = request.POST['description']
                         p.quantity = quantity
+                        p.warranty_days = parse_warranty_days(request.POST.get('warranty_days'))
                         p.cost = cost
                         p.price_dl = price_dl
                         p.price = price
