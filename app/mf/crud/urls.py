@@ -14,6 +14,7 @@ from mf.crud.views.credit.views import *
 from mf.crud.views.cashea.views import *
 from mf.crud.views.debt.views import *
 from mf.crud.views.budget.views import *
+from mf.crud.views.report.views import *
 from mf.crud.views.cashMovement.views import *
 from mf.crud.views.position.views import *
 from mf.crud.views.employee.views import *
@@ -60,6 +61,10 @@ urlpatterns = [
     # Debt
     path('cuentas/pagar/', DebtListView.as_view(), name='debt_list'),
     path('cuentas/pagar/reporte/pdf/<str:start>/<str:end>/', DebtReportPdfView.as_view(), name='reportDebts'),
+    # Reportes
+    path('reportes/', ReportsView.as_view(), name='reports'),
+    path('reportes/ventas/pdf/', SalesPeriodPdfView.as_view(), name='report_sales_period'),
+    path('reportes/mecanicos/pdf/', MechanicPayPdfView.as_view(), name='report_mechanic_pay'),
     # Budget
     path('presupuesto/listado/', BudgetListView.as_view(), name='budget_list'),
     path('presupuesto/pdf/<int:s>/', BudgetInvoicePdfView.as_view(), name='budget_invoice_pdf'),

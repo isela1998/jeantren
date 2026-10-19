@@ -115,6 +115,7 @@ class ProductListView(LoginRequiredMixin, ValidatePermissionMixin, TemplateView)
                 elif(authorized == True):
                     ctg = Category()
                     ctg.name = request.POST['name']
+                    ctg.is_workshop_service = request.POST.get('is_workshop_service') == 'on'
                     ctg.save(using='default')
             elif action == 'addType':
                 perms = ['add_type_product']

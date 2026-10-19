@@ -18,3 +18,4 @@ Cada fase se desarrolla en una rama nueva desde `master`, se prueba en local y, 
 2. **Cashea** (+ campo de garantía junto al producto en el formulario). — *fusionada*
 3. **Servicio de taller en ventas** (casilla, vehículo obligatorio, mecánicos con porcentaje). — *fusionada*
 4. **Presupuesto → factura** (botón "Facturar / Editar": carga el presupuesto tal como se dio, avisa si cambió un precio y permite actualizarlo; productos eliminados deshabilitados; queda facturado y bloqueado hasta anular la factura). — *fusionada*
+5. **Reportes** (ventas por período con filtro de taller y pago a mecánicos; categoría "Es servicio de taller" y marca de servicio por línea de factura). — *en pruebas*

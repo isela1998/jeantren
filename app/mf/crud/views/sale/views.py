@@ -513,6 +513,7 @@ class SaleCreateView(LoginRequiredMixin, ValidatePermissionMixin, CreateView):
                         price = budget_prices[pw.pk]
                     det.price = price
                     det.list_price = Decimal(str(pw.price_dl))
+                    det.is_service = pw.category.is_workshop_service
                     det.total = price * cantidad_vendida
                     det.rate = dl
                     det.save(using=db)

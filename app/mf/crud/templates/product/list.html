@@ -170,10 +170,18 @@
                         <input name="sede" type="hidden" value="">
                         <input name="action" type="hidden" value="addCategory">
                         <input name="id" id="id" type="hidden" value="0"> {% for field in formCategory.visible_fields %}
-                        <div class="form-group">
+                        {% if field.name == 'is_workshop_service' %}
+                        <div class="form-group form-check">
+                            {{ field }}
+                            <label class="form-check-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                            <small class="form-text text-muted">Sus productos cuentan como servicio para el pago a mecánicos.</small>
+                        </div>
+                        {% else %}
+<div class="form-group">
                             <label>{{ field.label }}:</label>
                             {{ field }}
                         </div>
+                        {% endif %}
                         {% endfor %}
                     </div>
                 </div>

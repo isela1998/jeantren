@@ -1,0 +1,157 @@
+{% load static %} {% load humanize %}
+<!DOCTYPE html>
+<html>
+{% load static %} {% load humanize %}
+<!DOCTYPE html>
+<html>
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+<style>
+    .img-invoice {
+        width: 120px;
+        padding: 15px;
+    }
+
+    .img-lirax {
+        width: 320px;
+    }
+
+    #invoice thead tr th {
+        text-align: left;
+        border-bottom: 1px solid black;
+        border-top: 1px solid black;
+        padding-top: 2px;
+    }
+
+    #invoice thead tr {
+        margin-bottom: 0;
+        padding-bottom: 0;
+    }
+
+    #invoice tbody tr {
+        padding: 0;
+    }
+
+    #invoice2 thead tr th {
+        text-align: left;
+        border-bottom: 1px solid black;
+        border-top: 1px solid black;
+        padding-top: 2px;
+    }
+
+    #invoice2 thead tr {
+        margin-bottom: 0;
+        padding-bottom: 0;
+    }
+
+    #invoice2 tbody tr {
+        padding: 0;
+    }
+
+    .text-center {
+        text-align: center;
+    }
+
+    #invoice thead tr th, #invoice2 thead tr th { padding-bottom: 5px; }
+    #invoice tbody tr td, #invoice2 tbody tr td { padding-top: 4px; padding-bottom: 4px; }
+    .num { text-align: right; }
+    .sec { page-break-before: always; }
+    .tot td { border-top: 1px solid black; font-weight: bold; }
+</style>
+<body>
+    <table id="tb">
+        <thead>
+            <tr>
+                <th style="width: 20%; text-align: left;"><img src="{{ icon }}" class="img-invoice"></th>
+                <th style="width: 82%; text-align: left;">
+                    <div>
+                        <span style="font-size: 18px;">{{ comp.name|upper }}</span><br>
+                        <span style="font-size: 14px; font-weight: 300;"><b>R.I.F.:</b> {{ comp.nit }}</span><br>
+                        <span style="font-size: 14px; font-weight: 300;"><b>Domicilio Fiscal</b>:
+                            {{ comp.address }}</span><br>
+                        <span style="font-size: 14px; font-weight: 300;">{{ comp.services }}</span><br><br>
+                        <span style="font-size: 13px; font-weight: 600;"><b>Teléfono:</b> </span>
+                        <span style="font-size: 13px; font-weight: 300;"> {{ comp.phone }} </span><br>
+                        <span style="font-size: 13px; font-weight: 600;"> Correo: </span>
+                        <span style="font-size: 13px; font-weight: 300;">
+                            {{ comp.email }}</span><br>
+                    </div>
+                </th>
+            </tr>
+        </thead>
+    </table><br>
+    <table><thead><tr>
+        <th style="font-size: 14px; text-align: left;">VENTAS POR PERÍODO DEL {{ start|date:"d/m/Y" }} AL {{ end|date:"d/m/Y" }}
+            — {% if workshop == 'yes' %}SOLO CON SERVICIO DE TALLER{% elif workshop == 'no' %}SOLO SIN SERVICIO DE TALLER{% else %}TODAS LAS VENTAS{% endif %}</th>
+    </tr></thead></table><br>
+    <table id="invoice" style="width: 100%; border-collapse: collapse;">
+        <thead>
+            <tr>
+                <th style="font-size: 11px; width: 9%;">Fecha</th>
+                <th style="font-size: 11px; width: 10%;">Factura</th>
+                <th style="font-size: 11px; width: 24%;">Cliente</th>
+                <th style="font-size: 11px; width: 8%;">Pago</th>
+                <th style="font-size: 11px; width: 7%;">Taller</th>
+                <th style="font-size: 11px; width: 11%; text-align: right;">Servicios $</th>
+                <th style="font-size: 11px; width: 11%; text-align: right;">Productos $</th>
+                <th style="font-size: 11px; width: 9%; text-align: right;">Desc. $</th>
+                <th style="font-size: 11px; width: 11%; text-align: right;">Total $</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for r in rows %}
+            <tr>
+                <td style="font-size: 11px;">{{ r.sale.datejoined|date:"d/m/Y" }}</td>
+                <td style="font-size: 11px;">{{ r.sale.invoice_number }}</td>
+                <td style="font-size: 11px;">{{ r.sale.client.names }}</td>
+                <td style="font-size: 11px;">{% if r.sale.type_sale == 'Al Contado' %}Contado{% else %}{{ r.sale.type_sale }}{% endif %}</td>
+                <td style="font-size: 11px;">{% if r.sale.includes_workshop %}Sí{% else %}No{% endif %}</td>
+                <td class="num" style="font-size: 11px;">{{ r.services|floatformat:2 }}</td>
+                <td class="num" style="font-size: 11px;">{{ r.products|floatformat:2 }}</td>
+                <td class="num" style="font-size: 11px;">{{ r.sale.discount|floatformat:2 }}</td>
+                <td class="num" style="font-size: 11px;">{{ r.sale.total|floatformat:2 }}</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="9" style="font-size: 11px; padding-top: 6px;">No hay ventas en este período.</td></tr>
+            {% endfor %}
+            <tr class="tot">
+                <td colspan="5" style="font-size: 11px;">TOTAL ({{ count }} ventas)</td>
+                <td class="num" style="font-size: 11px;">{{ totals.services|floatformat:2 }}</td>
+                <td class="num" style="font-size: 11px;">{{ totals.products|floatformat:2 }}</td>
+                <td class="num" style="font-size: 11px;">{{ totals.discount|floatformat:2 }}</td>
+                <td class="num" style="font-size: 11px;">{{ totals.total|floatformat:2 }}</td>
+            </tr>
+        </tbody>
+    </table>
+    {% if workshop == 'all' %}
+    <br><span style="font-size: 12px; font-weight: 600;">RESUMEN</span><br>
+    <table id="invoice2" style="width: 60%; border-collapse: collapse;">
+        <thead>
+            <tr>
+                <th style="font-size: 11px;"></th>
+                <th style="font-size: 11px; text-align: right;">Ventas</th>
+                <th style="font-size: 11px; text-align: right;">Servicios $</th>
+                <th style="font-size: 11px; text-align: right;">Productos $</th>
+                <th style="font-size: 11px; text-align: right;">Total $</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td style="font-size: 11px;">Con servicio de taller</td>
+                <td class="num" style="font-size: 11px;">{{ with_workshop.count }}</td>
+                <td class="num" style="font-size: 11px;">{{ with_workshop.services|floatformat:2 }}</td>
+                <td class="num" style="font-size: 11px;">{{ with_workshop.products|floatformat:2 }}</td>
+                <td class="num" style="font-size: 11px;">{{ with_workshop.total|floatformat:2 }}</td>
+            </tr>
+            <tr>
+                <td style="font-size: 11px;">Sin servicio de taller</td>
+                <td class="num" style="font-size: 11px;">{{ without_workshop.count }}</td>
+                <td class="num" style="font-size: 11px;">{{ without_workshop.services|floatformat:2 }}</td>
+                <td class="num" style="font-size: 11px;">{{ without_workshop.products|floatformat:2 }}</td>
+                <td class="num" style="font-size: 11px;">{{ without_workshop.total|floatformat:2 }}</td>
+            </tr>
+        </tbody>
+    </table>
+    {% endif %}
+    <br><span style="font-size: 10px;">Montos en dólares. Incluye ventas al contado y a crédito; excluye ventas anuladas. El total de cada venta es servicios + productos − descuento.</span>
+</body>
+</html>
