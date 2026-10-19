@@ -1,4 +1,4 @@
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 
 from django.contrib import messages
@@ -45,7 +45,10 @@ class ReportsView(LoginRequiredMixin, ValidatePermissionMixin, TemplateView):
         context = super().get_context_data(**kwargs)
         context['title'] = 'Reportes'
         context['mechanics'] = Employee.objects.filter(position__works_in_workshop=True).order_by('names')
-        context['today'] = date.today()
+        today = date.today()
+        # Por defecto: la semana en curso, de lunes a domingo
+        context['week_start'] = today - timedelta(days=today.weekday())
+        context['week_end'] = context['week_start'] + timedelta(days=6)
         context['dl'] = get_dollar()
         context['data'] = getCompanyData()
         context['events'] = get_events_today()
@@ -141,17 +144,26 @@ class MechanicPayPdfView(BasePdfReport):
             links = links.filter(employee_id=employee_id)
 
         by_mechanic = {}
+        flat = []
         for link in links:
+            base = service_base(link.sale)
+            # Facturas de taller sin ningún producto de servicio no generan pago: no se listan
+            if base == 0:
+                continue
             entry = by_mechanic.setdefault(link.employee_id, {
                 'employee': link.employee, 'rows': [], 'base': Decimal('0'), 'pay': Decimal('0'),
             })
-            base = service_base(link.sale)
             pay = (base * link.pay_percentage / Decimal('100')).quantize(CENT)
-            entry['rows'].append({'sale': link.sale, 'base': base, 'percentage': link.pay_percentage, 'pay': pay})
+            row = {'employee': link.employee, 'sale': link.sale, 'base': base, 'percentage': link.pay_percentage, 'pay': pay}
+            entry['rows'].append(row)
+            flat.append(row)
             entry['base'] += base
             entry['pay'] += pay
         mechanics = list(by_mechanic.values())
+        flat.sort(key=lambda r: (r['sale'].datejoined, r['sale'].id, r['employee'].names))
         return {
+            'single': employee_id != 'all',
+            'flat_rows': flat,
             'mechanics': mechanics,
             'total_base': sum((m['base'] for m in mechanics), Decimal('0')),
             'total_pay': sum((m['pay'] for m in mechanics), Decimal('0')),

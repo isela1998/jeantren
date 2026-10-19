@@ -51,6 +51,8 @@
         text-align: center;
     }
 
+    #invoice thead tr th, #invoice2 thead tr th { padding-bottom: 5px; }
+    #invoice tbody tr td, #invoice2 tbody tr td { padding-top: 4px; padding-bottom: 4px; }
     .num { text-align: right; }
     .sec { page-break-before: always; }
     .tot td { border-top: 1px solid black; font-weight: bold; }
@@ -80,6 +82,45 @@
     <table><thead><tr>
         <th style="font-size: 14px; text-align: left;">PAGO A MECÁNICOS DEL {{ start|date:"d/m/Y" }} AL {{ end|date:"d/m/Y" }}</th>
     </tr></thead></table>
+    {% if not mechanics %}
+    <br><span style="font-size: 12px;">No hay facturas con servicios de taller para mecánicos en este período.</span>
+    {% elif not single %}
+    <br>
+    <table id="invoice" style="width: 100%; border-collapse: collapse;">
+        <thead>
+            <tr>
+                <th style="font-size: 11px; width: 9%;">Fecha</th>
+                <th style="font-size: 11px; width: 10%;">Factura</th>
+                <th style="font-size: 11px; width: 22%;">Mecánico</th>
+                <th style="font-size: 11px; width: 21%;">Cliente</th>
+                <th style="font-size: 11px; width: 10%;">Vehículo</th>
+                <th style="font-size: 11px; width: 11%; text-align: right;">Servicio $</th>
+                <th style="font-size: 11px; width: 6%; text-align: right;">%</th>
+                <th style="font-size: 11px; width: 11%; text-align: right;">Pago $</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for r in flat_rows %}
+            <tr>
+                <td style="font-size: 11px;">{{ r.sale.datejoined|date:"d/m/Y" }}</td>
+                <td style="font-size: 11px;">{{ r.sale.invoice_number }}</td>
+                <td style="font-size: 11px;">{{ r.employee.names }}</td>
+                <td style="font-size: 11px;">{{ r.sale.client.names }}</td>
+                <td style="font-size: 11px;">{% if r.sale.vehicle %}{{ r.sale.vehicle.plate }}{% else %}-{% endif %}</td>
+                <td class="num" style="font-size: 11px;">{{ r.base|floatformat:2 }}</td>
+                <td class="num" style="font-size: 11px;">{{ r.percentage|floatformat:2 }}</td>
+                <td class="num" style="font-size: 11px;">{{ r.pay|floatformat:2 }}</td>
+            </tr>
+            {% endfor %}
+            <tr class="tot">
+                <td colspan="5" style="font-size: 11px;">TOTAL ({{ flat_rows|length }} registros)</td>
+                <td class="num" style="font-size: 11px;">{{ total_base|floatformat:2 }}</td>
+                <td></td>
+                <td class="num" style="font-size: 11px;">{{ total_pay|floatformat:2 }}</td>
+            </tr>
+        </tbody>
+    </table>
+    {% else %}
     {% for m in mechanics %}
     <div class="{% if not forloop.first %}sec{% endif %}">
     <br><span style="font-size: 13px; font-weight: 600;">MECÁNICO: {{ m.employee.names|upper }} (C.I. {{ m.employee.ci }})</span><br><br>
@@ -118,10 +159,9 @@
     <br><br><br>
     <span style="font-size: 11px;">Recibí conforme: ____________________________</span>
     </div>
-    {% empty %}
-    <br><span style="font-size: 12px;">No hay facturas con mecánicos en este período.</span>
     {% endfor %}
-    {% if mechanics|length > 1 %}
+    {% endif %}
+    {% if mechanics|length > 1 and not single %}
     <div class="sec">
     <br><span style="font-size: 13px; font-weight: 600;">RESUMEN GENERAL</span><br><br>
     <table id="invoice2" style="width: 100%; border-collapse: collapse;">

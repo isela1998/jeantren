@@ -12,11 +12,11 @@
                 <div class="form-row">
                     <div class="form-group col-6">
                         <label for="sales_start">Desde:</label>
-                        <input type="date" id="sales_start" class="form-control" value="{{ today|date:'Y-m-d' }}">
+                        <input type="date" id="sales_start" class="form-control" value="{{ week_start|date:'Y-m-d' }}">
                     </div>
                     <div class="form-group col-6">
                         <label for="sales_end">Hasta:</label>
-                        <input type="date" id="sales_end" class="form-control" value="{{ today|date:'Y-m-d' }}">
+                        <input type="date" id="sales_end" class="form-control" value="{{ week_end|date:'Y-m-d' }}">
                     </div>
                 </div>
                 <div class="form-group">
@@ -43,11 +43,11 @@
                 <div class="form-row">
                     <div class="form-group col-6">
                         <label for="mech_start">Desde:</label>
-                        <input type="date" id="mech_start" class="form-control">
+                        <input type="date" id="mech_start" class="form-control" value="{{ week_start|date:'Y-m-d' }}">
                     </div>
                     <div class="form-group col-6">
                         <label for="mech_end">Hasta:</label>
-                        <input type="date" id="mech_end" class="form-control">
+                        <input type="date" id="mech_end" class="form-control" value="{{ week_end|date:'Y-m-d' }}">
                     </div>
                 </div>
                 <div class="form-group">
