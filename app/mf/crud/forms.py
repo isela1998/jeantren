@@ -510,6 +510,11 @@ class MethodPayForm(ModelForm):
                     'class': 'form-control medium',
                     'style': 'width: 100%; font-size: init!important;'
             }),
+            'es_cashea': CheckboxInput(
+                attrs={
+                    'class': 'form-check-input',
+                }
+            ),
         }
 
     def save(self, commit=True):

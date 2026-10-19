@@ -11,8 +11,9 @@
 
 {% block columns %}
 <tr>
-    <th scope="col" style="width: 80%;">Método de Pago</th>
+    <th scope="col" style="width: 65%;">Método de Pago</th>
     <th scope="col" style="width: 10%;">Moneda</th>
+    <th scope="col" style="width: 15%;">Cashea</th>
     <th scope="col" style="width: 10%;">Opciones</th>
 </tr>
 {% endblock %}
@@ -46,12 +47,18 @@
                         <input name="action" type="hidden" value="add">
                         <input name="sede" type="hidden" value="">
                         <input name="id" id="id" type="hidden" value="0">
-                        {% for field in form.visible_fields %}
                         <div class="form-group">
-                            <label>{{ field.label }}:</label>
-                            {{ field|add_class:'form-control' |attr:'autocompletar:off' }}
+                            <label>{{ form.name.label }}:</label>
+                            {{ form.name|add_class:'form-control' |attr:'autocompletar:off' }}
                         </div>
-                        {% endfor %}
+                        <div class="form-group">
+                            <label>{{ form.type_symbol.label }}:</label>
+                            {{ form.type_symbol|add_class:'form-control' |attr:'autocompletar:off' }}
+                        </div>
+                        <div class="form-check">
+                            {{ form.es_cashea }}
+                            <label class="form-check-label" for="id_es_cashea">{{ form.es_cashea.label }} (compra ahora, paga después)</label>
+                        </div>
                     </div>
                 </div>
                 <div class="modal-footer">

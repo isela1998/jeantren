@@ -3,6 +3,7 @@ from django.urls import reverse_lazy
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import csrf_exempt
 from django.views.generic import TemplateView
+from django.db import IntegrityError, transaction
 
 from django.contrib.auth.mixins import LoginRequiredMixin
 from mf.crud.mixins import IsSuperuserMixin, ValidatePermissionMixin
@@ -20,6 +21,15 @@ class MethodListView(LoginRequiredMixin, ValidatePermissionMixin, TemplateView):
 
     def dispatch(self, request, *args, **kwargs):
         return super().dispatch(request, *args, **kwargs)
+
+    def _save_method(self, method):
+        try:
+            with transaction.atomic():
+                method.save(using='default')
+        except IntegrityError:
+            if method.es_cashea:
+                raise UserError('Ya existe otro método marcado como Cashea. Desmárquelo primero antes de marcar uno nuevo.')
+            raise
 
     def post(self, request, *args, **kwargs):
         data = {}
@@ -42,12 +52,14 @@ class MethodListView(LoginRequiredMixin, ValidatePermissionMixin, TemplateView):
                 method = Method_pay()
                 method.name = request.POST['name']
                 method.type_symbol = request.POST['type_symbol']
-                method.save(using='default')
+                method.es_cashea = request.POST.get('es_cashea') in ('on', 'true', '1')
+                self._save_method(method)
             elif action == 'edit':
                 method = Method_pay.objects.using(db).get(pk=request.POST['id'])
                 method.name = request.POST['name']
                 method.type_symbol = request.POST['type_symbol']
-                method.save(using='default')
+                method.es_cashea = request.POST.get('es_cashea') in ('on', 'true', '1')
+                self._save_method(method)
             elif action == 'delete':
                 Method_pay.objects.using('default').get(pk=request.POST['id']).delete()
             else:

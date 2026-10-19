@@ -99,10 +99,14 @@
                             </div>
                         </div>
 
-                        <div class="mb-2">
-                            <div class="form-group">
+                        <div class="row g-1 mb-2">
+                            <div class="col-12 col-md-8 form-group">
                                 <label class="form-label">{{ formProduct.product.label }}</label>
                                 {{ formProduct.product }}
+                            </div>
+                            <div class="col-12 col-md-4 form-group">
+                                <label class="form-label">{{ formProduct.warranty_days.label }}</label>
+                                {{ formProduct.warranty_days }}
                             </div>
                         </div>
 
@@ -129,13 +133,6 @@
                             <div class="col-12 col-md-12 col-lg-3 form-group">
                                 <label class="form-label">{{ formProduct.quantity.label }}</label>
                                 {{ formProduct.quantity|attr:'autocompletar:off' }}
-                            </div>
-                        </div>
-
-                        <div class="row g-1 mb-2">
-                            <div class="col-12 col-md-4 col-lg-3 form-group">
-                                <label class="form-label">{{ formProduct.warranty_days.label }}</label>
-                                {{ formProduct.warranty_days }}
                             </div>
                         </div>
 

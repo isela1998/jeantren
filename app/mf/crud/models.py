@@ -278,6 +278,7 @@ class Vehicle(models.Model):
 class Method_pay(models.Model):
     name = models.CharField(max_length=150, verbose_name='Método de Pago', unique=True)
     type_symbol = models.CharField(max_length=3, choices=SYMBOL_CHOICES, default='$', verbose_name="Moneda")
+    es_cashea = models.BooleanField(default=False, verbose_name='Es Cashea')
 
     def __str__(self):
         return self.name
@@ -290,6 +291,12 @@ class Method_pay(models.Model):
         verbose_name = 'Método de Pago'
         verbose_name_plural = 'Métodos de pago'
         ordering = ['id']
+        constraints = [
+            # Como máximo UN método marcado como Cashea a la vez: toda la
+            # integración (venta, reportes) asume que existe uno solo.
+            models.UniqueConstraint(fields=['es_cashea'], condition=models.Q(es_cashea=True),
+                                     name='unique_metodo_cashea'),
+        ]
 
 class Sale(models.Model):
     user = models.CharField(max_length=255, default='NA', verbose_name="Vendedor")
@@ -418,6 +425,111 @@ class DetCredit(models.Model):
         verbose_name = 'Detalle del Crédito'
         verbose_name_plural = 'Detalle de Créditos'
         ordering = ['id']
+
+class ConciliacionCashea(models.Model):
+    """
+    Un registro por cada lote que Cashea libera (cada 14-15 días). Agrupa
+    varias CuentaPorCobrarCashea, que quedan enlazadas a ESTE registro y
+    pasan de 'pendiente' a 'conciliado'.
+
+    monto_recibido se ingresa en la moneda que Cashea depositó (moneda);
+    monto_recibido_usd/monto_recibido_bs son SIEMPRE ambos, calculados al
+    guardar con la tasa (propia o la general, ver get_rate()) — igual que
+    DetCredit.quantity/quantitybs, para que los reportes no necesiten lógica
+    aparte según la moneda de cada conciliación.
+    """
+    ESTATUS_CHOICES = [
+        ('procesada', 'Procesada'),
+        ('anulada', 'Anulada'),
+    ]
+
+    fecha_conciliacion = models.DateField(default=date.today, verbose_name='Fecha de conciliación')
+    fecha_deposito = models.DateField(verbose_name='Fecha de depósito')
+    monto_total_seleccionado = models.DecimalField(default=0.00, max_digits=30, decimal_places=2,
+                                                     verbose_name='Total seleccionado $')
+    moneda = models.CharField(max_length=3, choices=SYMBOL_CHOICES, default='$', verbose_name='Moneda recibida')
+    tasa_cambio = models.DecimalField(default=0.00, max_digits=30, decimal_places=2, verbose_name='Tasa $ usada')
+    monto_recibido = models.DecimalField(default=0.00, max_digits=30, decimal_places=2,
+                                          verbose_name='Monto recibido (moneda)')
+    monto_recibido_usd = models.DecimalField(default=0.00, max_digits=30, decimal_places=2,
+                                              verbose_name='Monto recibido $')
+    monto_recibido_bs = models.DecimalField(default=0.00, max_digits=30, decimal_places=2,
+                                             verbose_name='Monto recibido Bs')
+    comision = models.DecimalField(default=0.00, max_digits=30, decimal_places=2, verbose_name='Comisión $')
+    porcentaje_comision = models.DecimalField(default=0.00, max_digits=10, decimal_places=2,
+                                               verbose_name='% Comisión')
+    # Método por el que Cashea depositó la liquidación (ej. una transferencia
+    # a la cuenta bancaria de la empresa, ya registrada como Method_pay).
+    metodo_pago = models.ForeignKey(Method_pay, on_delete=models.PROTECT, verbose_name='Método de pago (liquidación)')
+    referencia = models.CharField(max_length=255, blank=True, verbose_name='Referencia del depósito')
+    observaciones = models.CharField(max_length=500, blank=True, verbose_name='Observaciones')
+    usuario = models.ForeignKey(User, on_delete=models.PROTECT, verbose_name='Conciliado por')
+    estatus = models.CharField(max_length=10, choices=ESTATUS_CHOICES, default='procesada')
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f'Conciliación Cashea #{self.pk} ({self.fecha_deposito})'
+
+    def toJSON(self):
+        item = model_to_dict(self, exclude=['usuario'])
+        item['metodo_pago'] = self.metodo_pago.toJSON()
+        item['usuario'] = self.usuario.username
+        item['monto_total_seleccionado'] = format(self.monto_total_seleccionado, '.2f')
+        item['monto_recibido'] = format(self.monto_recibido, '.2f')
+        item['monto_recibido_usd'] = format(self.monto_recibido_usd, '.2f')
+        item['monto_recibido_bs'] = format(self.monto_recibido_bs, '.2f')
+        item['comision'] = format(self.comision, '.2f')
+        item['porcentaje_comision'] = format(self.porcentaje_comision, '.2f')
+        item['tasa_cambio'] = format(self.tasa_cambio, '.2f')
+        item['cantidad_cuentas'] = self.cuentas.count()
+        return item
+
+    class Meta:
+        verbose_name = 'Conciliación Cashea'
+        verbose_name_plural = 'Conciliaciones Cashea'
+        ordering = ['-id']
+        permissions = [('anular_conciliacion_cashea', 'Puede anular conciliaciones Cashea')]
+
+class CuentaPorCobrarCashea(models.Model):
+    """
+    Una por cada venta que tuvo un pago Cashea (OneToOne: como máximo un pago
+    Cashea por venta, ver _add_sale). monto_financiado siempre en $ (si el
+    slot de pago usado era en Bs, se convierte con la tasa de la venta al
+    crearla), para que sume directo contra 'Ventas a crédito' en el reporte.
+    """
+    ESTATUS_CHOICES = [
+        ('pendiente', 'Pendiente'),
+        ('conciliado', 'Conciliado'),
+        ('anulado', 'Anulado'),
+    ]
+
+    venta = models.OneToOneField(Sale, on_delete=models.PROTECT, verbose_name='Venta')
+    id_transaccion_cashea = models.CharField(max_length=100, unique=True, verbose_name='ID de transacción Cashea')
+    monto_financiado = models.DecimalField(default=0.00, max_digits=30, decimal_places=2,
+                                            verbose_name='Monto financiado $')
+    fecha_venta = models.DateField(verbose_name='Fecha de venta')
+    estatus = models.CharField(max_length=12, choices=ESTATUS_CHOICES, default='pendiente')
+    conciliacion = models.ForeignKey(ConciliacionCashea, on_delete=models.PROTECT, null=True, blank=True,
+                                      related_name='cuentas', verbose_name='Conciliación')
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f'Cashea {self.id_transaccion_cashea} - Venta #{self.venta_id}'
+
+    def toJSON(self):
+        # model_to_dict ya deja 'conciliacion' como su pk (o None); no hace
+        # falta duplicarlo.
+        item = model_to_dict(self, exclude=['venta'])
+        item['venta'] = self.venta.toJSON()
+        item['monto_financiado'] = format(self.monto_financiado, '.2f')
+        return item
+
+    class Meta:
+        verbose_name = 'Cuenta por Cobrar Cashea'
+        verbose_name_plural = 'Cuentas por Cobrar Cashea'
+        ordering = ['-id']
 
 class Budget(models.Model):
     user = models.CharField(max_length=255, default='NA', verbose_name="Vendedor")
