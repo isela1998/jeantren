@@ -511,6 +511,7 @@ $(function () {
       .on('select2:select', function (e) {
         let data = e.params.data;
         $('select[name="searchClient"]').val(data.id);
+        loadWorkshopVehicles();
       });
   });
 
@@ -597,6 +598,17 @@ $(function () {
     if (check1 == true && document.getElementById('boxCashea').style.display != 'none') {
       if (!$('#cashea_transaction_id').val().trim()) {
         alertSweetErrorProducts('Debe ingresar el ID de transacción de Cashea');
+        return false;
+      }
+    }
+
+    if ($('#includes_workshop').is(':checked')) {
+      if (!$('#workshop_vehicle').val()) {
+        alertSweetErrorProducts('Debe seleccionar el vehículo al que se le hizo el servicio de taller. Si el cliente no tiene vehículos, asócielo con el botón "Asociar vehículo".');
+        return false;
+      }
+      if (!($('#workshop_mechanics').val() || []).length) {
+        alertSweetErrorProducts('Debe seleccionar al menos un mecánico que atendió el servicio de taller');
         return false;
       }
     }
@@ -689,6 +701,7 @@ $(function () {
         response.names + ' ' + response.ci;
       $('#modalClient').modal('hide');
       alertSweetSuccess('Cliente registrado con éxito');
+      loadWorkshopVehicles();
     });
   });
 });
@@ -762,3 +775,102 @@ function updateCasheaField() {
 function selectThis(input) {
   input.select();
 }
+
+// ---- Servicio de taller ----
+function loadWorkshopVehicles(selectId) {
+  let clientId = $('select[name="searchClient"]').val();
+  let select = $('#workshop_vehicle');
+  select.empty();
+  $('#workshopVehicleNote').text('');
+  if (!$('#includes_workshop').is(':checked')) return;
+  if (!clientId) {
+    $('#workshopVehicleNote').text('Seleccione primero el cliente.');
+    return;
+  }
+  let parameters = new FormData();
+  parameters.append('action', 'client_vehicles');
+  parameters.append('client_id', clientId);
+  parameters.append('sede', sede);
+  submit_with_ajax(window.location.pathname, parameters, function (rows) {
+    select.empty();
+    if (!rows.length) {
+      $('#workshopVehicleNote').text('Este cliente no tiene vehículos asociados: asocie uno con el botón "Asociar vehículo".');
+      return;
+    }
+    select.append('<option value="">Seleccione un vehículo</option>');
+    $.each(rows, function (i, v) {
+      select.append($('<option>').val(v.id).text(v.plate + ' - ' + v.brand + ' ' + v.model));
+    });
+    if (selectId) select.val(selectId);
+    else if (rows.length == 1) select.val(rows[0].id);
+  });
+}
+
+function vehicleParams(action) {
+  let parameters = new FormData();
+  parameters.append('action', action);
+  parameters.append('client_id', $('select[name="searchClient"]').val());
+  parameters.append('sede', sede);
+  return parameters;
+}
+
+$(function () {
+  $('#workshop_mechanics').select2({
+    theme: 'bootstrap4',
+    language: 'es',
+    placeholder: 'Seleccione uno o más mecánicos',
+    width: '100%',
+  });
+
+  $('#includes_workshop').on('change', function () {
+    $('#boxWorkshopFields').toggle(this.checked);
+    if (!this.checked) {
+      $('#workshop_vehicle').empty();
+      $('#workshop_mechanics').val(null).trigger('change');
+    }
+    loadWorkshopVehicles();
+  });
+
+  $('#btnAddVehicle').on('click', function () {
+    if (!$('select[name="searchClient"]').val()) {
+      alertSweetErrorProducts('Seleccione primero el cliente');
+      return false;
+    }
+    $('#vehicle_plate, #vehicle_brand, #vehicle_model, #vehicle_features').val('');
+    $('#vehicleFindNote').hide().text('');
+    $('#modalVehicle').modal('show');
+  });
+
+  $('#btnFindVehicle').on('click', function () {
+    let parameters = vehicleParams('findvehicle');
+    parameters.append('plate', $('#vehicle_plate').val());
+    submit_with_ajax(window.location.pathname, parameters, function (res) {
+      if (res.found) {
+        $('#vehicle_brand').val(res.vehicle.brand);
+        $('#vehicle_model').val(res.vehicle.model);
+        $('#vehicle_features').val(res.vehicle.features);
+        $('#vehicleFindNote').show().text(
+          res.associated
+            ? 'Este vehículo ya está asociado a este cliente.'
+            : 'Este vehículo ya existe en el sistema: se asociará a este cliente.'
+        );
+      } else {
+        $('#vehicleFindNote').show().text('Placa nueva: complete los datos del vehículo.');
+      }
+    });
+  });
+
+  $('#btnSaveVehicle').on('click', function () {
+    convertToUpperCase();
+    let parameters = vehicleParams('addvehicle');
+    parameters.append('plate', $('#vehicle_plate').val());
+    parameters.append('brand', $('#vehicle_brand').val());
+    parameters.append('model', $('#vehicle_model').val());
+    parameters.append('features', $('#vehicle_features').val());
+    submit_with_ajax(window.location.pathname, parameters, function (res) {
+      $('#modalVehicle').modal('hide');
+      alertSweetSuccess('Vehículo asociado');
+      loadWorkshopVehicles(res.id);
+    });
+  });
+});

@@ -144,6 +144,36 @@
                                         <option value="{{ cli.id }}">{{ cli.names }} {{ cli.ci }}</option>
                                     </select>
                                 </div>
+                                <div id="boxWorkshop">
+                                    <hr>
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" name="includes_workshop"
+                                            id="includes_workshop">
+                                        <label class="form-check-label large" for="includes_workshop">Incluye servicio de
+                                            taller</label>
+                                    </div>
+                                    <div id="boxWorkshopFields" style="display: none; margin-top: 10px;">
+                                        <div class="d-flex justify-content-between">
+                                            <label class="large">Vehículo</label>
+                                            <button type="button" id="btnAddVehicle" class="btn btn-outline-info btn-sm">
+                                                <i class="fas fa-plus"></i><i class="fas fa-car"></i> Asociar vehículo</button>
+                                        </div>
+                                        <select name="workshop_vehicle" id="workshop_vehicle" class="form-control"></select>
+                                        <small id="workshopVehicleNote" class="text-muted"></small>
+                                        <div class="mt-2">
+                                            <label class="large">Mecánico(s) que atendieron</label>
+                                            <select name="workshop_mechanics" id="workshop_mechanics" multiple
+                                                style="width: 100%;">
+                                                {% for m in mechanics %}
+                                                <option value="{{ m.id }}">{{ m.names }}</option>
+                                                {% endfor %}
+                                            </select>
+                                            {% if not mechanics %}
+                                            <small class="text-danger">No hay empleados con cargo de taller registrados.</small>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                </div>
                                 <div id="cheksPayMethods" class="form-group">
                                     <hr>
                                     <label class="large">Método de Pago</label>
@@ -250,6 +280,53 @@
     </div>
 </form>
 
+<!-- Modal Asociar vehículo al cliente (sin <form>) -->
+<div class="modal fade" id="modalVehicle" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><b><i class="fas text-primary fa-car"></i> Asociar vehículo al cliente</b></h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="container-fluid">
+                    <div class="d-flex flex-row flex-nowrap">
+                        <div class="form-group" style="width: 65%;">
+                            <label for="vehicle_plate">{{ formVehicle.plate.label }}:</label>
+                            {{ formVehicle.plate }}
+                        </div>
+                        <div class="form-group" style="width: 35%; padding-left: 8px;">
+                            <label>&nbsp;</label>
+                            <button type="button" id="btnFindVehicle" class="btn btn-outline-info btn-block">
+                                <i class="fas fa-search"></i> Buscar placa</button>
+                        </div>
+                    </div>
+                    <p id="vehicleFindNote" class="text-info" style="display: none;"></p>
+                    <div class="d-flex flex-row flex-nowrap">
+                        <div class="form-group" style="width: 50%; padding-right: 4px;">
+                            <label for="vehicle_brand">{{ formVehicle.brand.label }}:</label>
+                            {{ formVehicle.brand }}
+                        </div>
+                        <div class="form-group" style="width: 50%; padding-left: 4px;">
+                            <label for="vehicle_model">{{ formVehicle.model.label }}:</label>
+                            {{ formVehicle.model }}
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="vehicle_features">{{ formVehicle.features.label }}:</label>
+                        {{ formVehicle.features }}
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" id="btnSaveVehicle" class="btn btn-outline-info btn-block">
+                    <i class="fas fa-save"></i> Asociar</button>
+            </div>
+        </div>
+    </div>
+</div>
 <div class="modal fade" id="modalClient" tabindex="-1" aria-labelledby="exampleModalLabel" aria-hidden="true">
     <form method="post" action="." id="formClient">
         <div class="modal-dialog modal-lg">

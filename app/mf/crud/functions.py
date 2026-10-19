@@ -183,6 +183,17 @@ def normalize_plate(value):
     return re.sub(r'\s+', '', (value or '').strip().upper())
 
 
+def find_vehicle_info(client_id, plate):
+    """Busca un vehículo por placa. Devuelve {'found', 'vehicle', 'associated'} (asociado a ese cliente)."""
+    plate = normalize_plate(plate)
+    vehicle = Vehicle.objects.filter(plate=plate).first() if plate else None
+    data = {'found': vehicle is not None}
+    if vehicle is not None:
+        data['vehicle'] = vehicle.toJSON()
+        data['associated'] = vehicle.clients.filter(pk=client_id).exists()
+    return data
+
+
 def associate_vehicle(client, post):
     """
     Asocia un vehículo a un cliente a partir de la placa.

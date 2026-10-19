@@ -59,9 +59,10 @@ def _get_rate():
 def _accounts_queryset():
     """Cuentas con las relaciones que usa toJSON() precargadas (evita consultas N+1)."""
     return CuentaPorCobrarCashea.objects.select_related(
-        'venta__client', 'venta__method_pay', 'venta__method_pay1', 'venta__method_pay2', 'conciliacion'
+        'venta__client', 'venta__method_pay', 'venta__method_pay1', 'venta__method_pay2', 'venta__vehicle', 'conciliacion'
     ).prefetch_related(
-        Prefetch('venta__detsale_set', queryset=DetSale.objects.select_related('prod__category', 'prod__type_product'))
+        Prefetch('venta__detsale_set', queryset=DetSale.objects.select_related('prod__category', 'prod__type_product')),
+        'venta__sale_mechanics__employee',
     )
 
 

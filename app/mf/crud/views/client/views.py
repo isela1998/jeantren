@@ -66,12 +66,7 @@ class ClientView(LoginRequiredMixin, ValidatePermissionMixin, TemplateView):
                 client = Client.objects.get(pk=request.POST['client_id'])
                 data = [v.toJSON() for v in client.vehicles.all().order_by('id')]
             elif action == 'findvehicle':
-                plate = normalize_plate(request.POST.get('plate'))
-                vehicle = Vehicle.objects.filter(plate=plate).first() if plate else None
-                data = {'found': vehicle is not None}
-                if vehicle is not None:
-                    data['vehicle'] = vehicle.toJSON()
-                    data['associated'] = vehicle.clients.filter(pk=request.POST['client_id']).exists()
+                data = find_vehicle_info(request.POST['client_id'], request.POST.get('plate'))
             elif action == 'addvehicle':
                 require_perm(request.user, 'change_client')
                 with transaction.atomic():

@@ -12,8 +12,8 @@ from decimal import Decimal
 from mf.crud.mixins import IsSuperuserMixin, ValidatePermissionMixin
 from django.contrib.auth.mixins import LoginRequiredMixin
 
-from mf.crud.models import Product, Sale, Credit, DetCredit, Budget, DetSale, DetBudget, Client, Method_pay, Dolar, CashMovement, CuentaPorCobrarCashea
-from mf.crud.forms import SaleForm, ClientForm, MethodPayForm, ProductForm, CashMovementForm
+from mf.crud.models import Product, Sale, Credit, DetCredit, Budget, DetSale, DetBudget, Client, Method_pay, Dolar, CashMovement, CuentaPorCobrarCashea, Employee, SaleMechanic, Vehicle
+from mf.crud.forms import SaleForm, ClientForm, MethodPayForm, ProductForm, CashMovementForm, VehicleForm
 from mf.crud.functions import *
 from django.db.models import Case, F, IntegerField, Prefetch, Q, Sum, Value, When
 
@@ -50,8 +50,9 @@ class SaleListView(LoginRequiredMixin, ValidatePermissionMixin, ListView):
                 data = []
                 sales_qs = Sale.objects.using(db).filter(
                     datejoined__gte=request.POST['start'], datejoined__lte=request.POST['end']
-                ).select_related('client', 'method_pay', 'method_pay1', 'method_pay2').prefetch_related(
-                    Prefetch('detsale_set', queryset=DetSale.objects.select_related('prod__category', 'prod__type_product'))
+                ).select_related('client', 'method_pay', 'method_pay1', 'method_pay2', 'vehicle').prefetch_related(
+                    Prefetch('detsale_set', queryset=DetSale.objects.select_related('prod__category', 'prod__type_product')),
+                    'sale_mechanics__employee',
                 )
                 for i in sales_qs:
                     item = i.toJSON()
@@ -195,6 +196,16 @@ class SaleCreateView(LoginRequiredMixin, ValidatePermissionMixin, CreateView):
                             exist = 1
                     if exist == 0:
                         data.append(item)
+            elif action == 'client_vehicles':
+                client = Client.objects.get(pk=request.POST['client_id'])
+                data = [v.toJSON() for v in client.vehicles.all().order_by('id')]
+            elif action == 'findvehicle':
+                data = find_vehicle_info(request.POST['client_id'], request.POST.get('plate'))
+            elif action == 'addvehicle':
+                with transaction.atomic():
+                    client = Client.objects.get(pk=request.POST['client_id'])
+                    vehicle, created = associate_vehicle(client, request.POST)
+                data = {'id': vehicle.id, 'created': created}
             elif action == 'add':
                 data = self.addSale(db, request.POST, request.user)
             elif action == 'cashMovement':
@@ -314,6 +325,36 @@ class SaleCreateView(LoginRequiredMixin, ValidatePermissionMixin, CreateView):
             data['error'] = error_message(e)
         return JsonResponse(data, safe=False)
 
+    def _workshop_data(self, post, client_id):
+        """
+        Si la venta incluye servicio de taller exige un vehículo del cliente y al
+        menos un mecánico activo (cargo que atiende taller). Devuelve
+        (vehículo, [empleados]); (None, []) si no incluye servicio de taller.
+        """
+        if post.get('includes_workshop') not in ('on', 'true', '1'):
+            return None, []
+
+        try:
+            vehicle_id = int(post.get('workshop_vehicle'))
+        except (TypeError, ValueError):
+            raise UserError('Debe seleccionar el vehículo al que se le hizo el servicio de taller.')
+        vehicle = Vehicle.objects.filter(pk=vehicle_id, clients__id=client_id).first()
+        if vehicle is None:
+            raise UserError('El vehículo seleccionado no está asociado a este cliente.')
+
+        try:
+            employee_ids = {int(i) for i in post.getlist('workshop_mechanics')}
+        except ValueError:
+            raise UserError('Mecánico inválido.')
+        if not employee_ids:
+            raise UserError('Debe seleccionar al menos un mecánico que atendió el servicio de taller.')
+        employees = list(Employee.objects.filter(
+            pk__in=employee_ids, is_active=True, position__works_in_workshop=True
+        ))
+        if len(employees) != len(employee_ids):
+            raise UserError('Alguno de los mecánicos seleccionados no es válido o está inactivo.')
+        return vehicle, employees
+
     def _cashea_payment(self, post, methods, receiveds, rate):
         """
         Detecta si alguno de los 3 pagos de la venta es Cashea (compra ahora, paga
@@ -409,6 +450,11 @@ class SaleCreateView(LoginRequiredMixin, ValidatePermissionMixin, CreateView):
                     sale.exchange2 = Decimal('0.00')
                     sale.status = 1
 
+                workshop_vehicle, workshop_mechanics = self._workshop_data(requestPOST, clientId)
+                if workshop_vehicle is not None:
+                    sale.includes_workshop = True
+                    sale.vehicle = workshop_vehicle
+
                 cashea_transaction_id, cashea_monto = (None, None)
                 if type_sale == 'option1':
                     cashea_transaction_id, cashea_monto = self._cashea_payment(
@@ -419,6 +465,11 @@ class SaleCreateView(LoginRequiredMixin, ValidatePermissionMixin, CreateView):
                     )
 
                 sale.save(using=db)
+
+                for employee in workshop_mechanics:
+                    SaleMechanic.objects.using(db).create(
+                        sale=sale, employee=employee, pay_percentage=employee.pay_percentage,
+                    )
 
                 if cashea_transaction_id is not None:
                     CuentaPorCobrarCashea.objects.using(db).create(
@@ -535,6 +586,8 @@ class SaleCreateView(LoginRequiredMixin, ValidatePermissionMixin, CreateView):
         context['methods'] = self.get_methods_pay()
         cashea_method = Method_pay.objects.filter(es_cashea=True).first()
         context['cashea_method_id'] = cashea_method.id if cashea_method else None
+        context['mechanics'] = Employee.objects.filter(is_active=True, position__works_in_workshop=True).order_by('names')
+        context['formVehicle'] = VehicleForm(auto_id='vehicle_%s')
         context['action'] = 'add'
         context['dl'] = get_dollar()
         context['det'] = []
