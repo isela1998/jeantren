@@ -147,6 +147,7 @@
                                         <option value="{{ cli.id }}">{{ cli.names }} {{ cli.ci }}</option>
                                     </select>
                                 </div>
+                                {% if budget %}<input type="hidden" name="budget_id" value="{{ budget.id }}">{% endif %}
                                 <div id="boxWorkshop" class="mb-2">
                                     <div class="form-check">
                                         <input class="form-check-input" type="checkbox" name="includes_workshop"
@@ -250,9 +251,15 @@
         <button id="sale" type="submit" class="btn btn-outline-success">
             <i class="fas fa-check"></i> Registrar venta
         </button>
+        {% if budget %}
+        <button id="budget" data-update="1" type="button" class="btn btn-outline-info">
+            <i class="fas fa-save"></i> Guardar cambios al presupuesto
+        </button>
+        {% else %}
         <button id="budget" type="button" class="btn btn-outline-info">
             <i class="fas fa-file-invoice"></i> Generar presupuesto
         </button>
+        {% endif %}
         <button id="product" type="button" class="btn btn-outline-info btnAdd">
             <i class="fas fa-plus"></i> Registrar Producto
         </button>
@@ -511,6 +518,7 @@
     sales.items.dolar1 = {{ dl.dolar1 | safe }};
     sales.items.products = {{ det | safe }};
     sales.list();
+    window.BUDGET_ID = {% if budget %}{{ budget.id }}{% else %}null{% endif %};
 
     $('#form-control-sede').on('change', function () {
         var select = document.getElementById('form-control-sede');

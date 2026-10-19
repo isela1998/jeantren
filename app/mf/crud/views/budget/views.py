@@ -12,7 +12,7 @@ from django.utils import timezone
 from mf.crud.mixins import IsSuperuserMixin, ValidatePermissionMixin
 from django.contrib.auth.mixins import LoginRequiredMixin
 
-from mf.crud.models import Budget, DetBudget
+from mf.crud.models import Budget, DetBudget, Sale
 from mf.crud.functions import *
 from django.db.models import Prefetch, Q
 
@@ -46,12 +46,20 @@ class BudgetListView(LoginRequiredMixin, ValidatePermissionMixin, ListView):
                 budgets_qs = Budget.objects.using(db).select_related('client').prefetch_related(
                     Prefetch('detbudget_set', queryset=DetBudget.objects.select_related('prod__category', 'prod__type_product'))
                 )
+                invoiced = {}
+                for sale in Sale.objects.using(db).filter(budget__isnull=False).exclude(status=2).order_by('id'):
+                    invoiced.setdefault(sale.budget_id, sale.id)
                 for i in budgets_qs:
                     item = i.toJSON()
+                    item['sale_id'] = invoiced.get(i.id)
                     data.append(item)
             elif action == 'delete':
                 require_perm(request.user, 'delete_budget')
-                Budget.objects.using(db).get(pk=request.POST['id']).delete()
+                budget = Budget.objects.using(db).get(pk=request.POST['id'])
+                invoiced = budget.active_sale()
+                if invoiced is not None:
+                    raise UserError('Este presupuesto ya fue facturado (factura {}) y no se puede eliminar.'.format(invoiced.invoice_number))
+                budget.delete()
             else:
                 data['error'] = 'Ha ocurrido un error'
         except Exception as e:

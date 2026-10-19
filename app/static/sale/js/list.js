@@ -8,6 +8,10 @@ function details_vents(d) {
   html += `<span> ${escapeHtml(d.client.names)} ${escapeHtml(d.client.identity)}${escapeHtml(d.client.ci)} ${escapeHtml(d.client.contact)}</span><hr>`;
   html += `<span><b>Nº Factura:</b></span><br>`;
   html += `<span>${escapeHtml(d.invoice_number)}</span><br>`;
+  if (d.budget_number) {
+    html += `<span><b>Presupuesto Nº:</b></span><br>`;
+    html += `<span>${escapeHtml(d.budget_number)}</span><br>`;
+  }
   html += `<span><b>Estado:</b></span><br>`;
   if (d.status == 0)
     html += `<span class="badge badge-success text-dark pointer-1">Pagada</span><hr>`;
@@ -33,7 +37,11 @@ function details_vents(d) {
   $.each(d.det, function (key, value) {
     html += `<span> ${escapeHtml(value.prod.brand)} ${escapeHtml(value.prod.product)} (${escapeHtml(value.prod.type_product.name)})</span><br>`;
     html += `<span>Cantidad: ${value.quantity}</span><br>`;
-    html += `<span>Precio: ${value.price}</span><br>`;
+    html += `<span>Precio: ${value.price}</span>`;
+    if (d.budget_number && value.list_price !== null && value.list_price !== undefined && parseFloat(value.list_price) !== parseFloat(value.price)) {
+      html += ` <small class="text-muted">(precio del presupuesto)</small>`;
+    }
+    html += `<br>`;
     html += `<span>Subtotal: ${value.total}</span><hr>`;
   });
   html += `<span><b>Subtotal:</b></span><br>`;

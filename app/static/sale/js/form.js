@@ -57,6 +57,17 @@ function getDifference() {
     else return false;
 }
 
+// Productos eliminados del inventario que llegaron en un presupuesto: se muestran pero no se facturan
+function activeProducts() {
+  return sales.items.products.filter(function (p) {
+    return !p.deleted;
+  });
+}
+
+function salesPayload() {
+  return Object.assign({}, sales.items, { products: activeProducts() });
+}
+
 function ejecutarEnvioVenta(formElement, btnSubmit) {
     btnSubmit.prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> Procesando...');
     $('input[name="request"]').val(1);
@@ -64,7 +75,7 @@ function ejecutarEnvioVenta(formElement, btnSubmit) {
     $('#id_received, #id_received1, #id_received2').prop('disabled', false);
 
     let parameters = new FormData(formElement);
-    parameters.append('sales', JSON.stringify(sales.items));
+    parameters.append('sales', JSON.stringify(salesPayload()));
     parameters.append('action', 'add');
     parameters.append('sede', sede);
 
@@ -74,6 +85,11 @@ function ejecutarEnvioVenta(formElement, btnSubmit) {
       function (response) {
         alertSweetSuccess('Venta registrada con Éxito');
         setTimeout(function () {
+            if (window.BUDGET_ID) {
+              // El presupuesto ya quedó facturado: volver al listado de presupuestos
+              window.location.href = '/panel/presupuesto/listado/';
+              return;
+            }
             window.location.reload();
             location.href = '#top';
         }, 1500);
@@ -156,14 +172,30 @@ var sales = {
           class: 'text-left tdLarger',
           orderable: false,
           render: function (data, type, row, meta) {
-            return `<span class="pointer-1 product-name" data-title="Stock: ${row.initial}"> ${escapeHtml(row.category.name)} - ${escapeHtml(row.brand)} ${escapeHtml(row.product)} (${escapeHtml(row.type_product.name)})${warrantyLabel(row.warranty_days)}</span>`;
+            let badge = '';
+            if (row.deleted) {
+              badge = ' <span class="badge badge-danger">Producto no existe</span>';
+            } else if (parseFloat(row.quantity) > parseFloat(row.initial)) {
+              badge = ` <span class="badge badge-warning">Stock insuficiente (hay ${row.initial})</span>`;
+            }
+            let priceNote = '';
+            if (!row.deleted && row.budget_price_dl !== undefined && parseFloat(row.budget_price_dl) !== parseFloat(row.current_price_dl)) {
+              if (row.price_source === 'budget') {
+                priceNote = `<br><small class="text-warning"><i class="fas fa-exclamation-triangle"></i> Precio actual: $${row.current_price_dl} <a href="#" rel="useCurrentPrice">Actualizar</a></small>`;
+              } else {
+                priceNote = `<br><small class="text-info">Actualizado (presupuesto: $${row.budget_price_dl}) <a href="#" rel="useBudgetPrice">Volver</a></small>`;
+              }
+            }
+            return `<span class="pointer-1 product-name" data-title="Stock: ${row.initial}"> ${escapeHtml(row.category.name)} - ${escapeHtml(row.brand)} ${escapeHtml(row.product)} (${escapeHtml(row.type_product.name)})${warrantyLabel(row.warranty_days)}</span>${badge}${priceNote}`;
           },
         },
         {
           targets: [-3],
           class: 'text-center tdLarger',
           orderable: false,
-          render: $.fn.dataTable.render.number(',', '.', 2),
+          render: function (data, type, row) {
+            return $.fn.dataTable.render.number(',', '.', 2).display(data);
+          },
         },
         {
           targets: [-2],
@@ -182,7 +214,14 @@ var sales = {
       ],
       rowCallback(row, data, displayNum, displayIndex, dataIndex) {
         const $input = $(row).find('input[name="quantity"]');
-        const maxVal = parseFloat(data.initial) || 0; 
+        if (data.deleted) {
+          $input.val(0).prop('disabled', true);
+          $(row).addClass('text-muted');
+          return;
+        }
+        let maxVal = parseFloat(data.initial) || 0;
+        // Presupuesto con más cantidad que el stock: se respeta lo presupuestado; el servidor valida al facturar
+        if (data.budget_quantity !== undefined) maxVal = Math.max(maxVal, parseFloat(data.budget_quantity) || 0);
         const product = $(row).find('span.product-name').text().trim();
 
         const tieneDecimales = (maxVal % 1 !== 0);
@@ -261,6 +300,22 @@ $(function () {
       .on('click', 'a[rel="remove"]', function () {
         let tr = tableProducts.cell($(this).closest('td, li')).index();
         sales.items.products.splice(tr.row, 1);
+        sales.list();
+      })
+      .on('click', 'a[rel="useCurrentPrice"], a[rel="useBudgetPrice"]', function (e) {
+        e.preventDefault();
+        let tr = tableProducts.cell($(this).closest('td, li')).index();
+        let prod = sales.items.products[tr.row];
+        if ($(this).attr('rel') === 'useCurrentPrice') {
+          prod.price_dl = prod.current_price_dl;
+          prod.price_bs = prod.current_price_bs;
+          prod.price_source = 'current';
+        } else {
+          let rate = parseFloat(sales.items.dolar1) || 0;
+          prod.price_dl = prod.budget_price_dl;
+          prod.price_bs = (parseFloat(prod.budget_price_dl) * rate).toFixed(2);
+          prod.price_source = 'budget';
+        }
         sales.list();
       })
       .on('keydown', 'input[name="quantity"]', function (e) {
@@ -547,13 +602,13 @@ $(function () {
     let check2 = document.getElementById('credit_payment').checked;
     let select_cli = $('select[name="searchClient"]').val();
 
-    if (!sales.items || !sales.items.products || sales.items.products.length == 0) {
+    if (!sales.items || !sales.items.products || activeProducts().length == 0) {
       alertSweetErrorProducts('Debe agregar al menos un producto a la venta');
       return false;
     }
 
     let carritovalido = true;
-    sales.items.products.forEach(function(prod) {
+    activeProducts().forEach(function(prod) {
       if (parseFloat(prod.quantity) <= 0 || isNaN(parseFloat(prod.quantity))) {
         carritovalido = false;
       }
@@ -638,13 +693,13 @@ $(function () {
     let check1 = document.getElementById('cash_payment').checked;
     let check2 = document.getElementById('credit_payment').checked;
     let select_cli = $('select[name="searchClient"]').val();
-    if (sales.items.products.length == 0) {
+    if (activeProducts().length == 0) {
       alertSweetErrorProducts('Debe agregar un producto');
       return false;
     } else if (select_cli == '') {
       alertSweetErrorProducts('Faltan los datos del Cliente');
       return false;
-    } else if (check1 != true && check2 != true) {
+    } else if (!window.BUDGET_ID && check1 != true && check2 != true) {
       alertSweetErrorProducts('Seleccione el Método de Pago');
       return false;
     } else if ($('select[name="method_pay1"]').val() == '') {
@@ -655,14 +710,19 @@ $(function () {
       // Send Data
       let form = document.getElementById('formSale');
       let parameters = new FormData(form);
-      parameters.append('sales', JSON.stringify(sales.items));
-      parameters.append('action', 'addBudget');
+      parameters.append('sales', JSON.stringify(salesPayload()));
+      parameters.append('action', window.BUDGET_ID ? 'updateBudget' : 'addBudget');
       parameters.append('sede', sede);
       submit_with_ajax(
         window.location.pathname,
         parameters,
         function (response) {
           window.open(`/panel/presupuesto/pdf/${response.id}/`, '_blank');
+          // Editando un presupuesto: la pantalla vuelve a una facturación nueva (sin ?budget)
+          if (window.BUDGET_ID) {
+            window.location.href = window.location.pathname;
+            return;
+          }
           window.location.reload();
           location.href = '#top';
         }
