@@ -16,5 +16,5 @@ Cada fase se desarrolla en una rama nueva desde `master`, se prueba en local y, 
 ## Fases
 1. **Catálogos:** Cargos, Empleados, Vehículos de clientes, garantía en productos, corrección del formulario de incrementar y buscador por palabras. — *fusionada*
 2. **Cashea** (+ campo de garantía junto al producto en el formulario). — *fusionada*
-3. **Servicio de taller en ventas** (casilla, vehículo obligatorio, mecánicos con porcentaje). — *en pruebas*
-4. **Presupuesto → factura.**
+3. **Servicio de taller en ventas** (casilla, vehículo obligatorio, mecánicos con porcentaje). — *fusionada*
+4. **Presupuesto → factura** (botón "Facturar / Editar": carga cliente y productos con precios y stock actuales; el presupuesto sigue reutilizable). — *en pruebas*

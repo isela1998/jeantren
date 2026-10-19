@@ -511,6 +511,17 @@
     sales.items.dolar1 = {{ dl.dolar1 | safe }};
     sales.items.products = {{ det | safe }};
     sales.list();
+    (function () {
+        var notices = {{ budget_notices | safe }};
+        if (notices.length) {
+            Swal.fire({
+                icon: notices.length > 1 ? 'warning' : 'info',
+                title: 'Presupuesto',
+                html: notices.map(function (n) { return $('<div>').text(n).html(); }).join('<br>'),
+                confirmButtonText: 'Entendido'
+            });
+        }
+    })();
 
     $('#form-control-sede').on('change', function () {
         var select = document.getElementById('form-control-sede');

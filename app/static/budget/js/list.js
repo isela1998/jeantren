@@ -66,6 +66,8 @@ function getData() {
           let buttons =
             '<a data-title="Presupuesto" rel="pdfInvoice" class="btn btn-warning btn-smp btn-flat"><i class="fas text-dark fa-file-alt"></i></a> ';
           buttons +=
+            `<a href="/panel/ventas/registrar/?budget=${row.id}" data-title="Facturar / Editar" class="btn btn-info btn-smp btn-flat"><i class="fas text-dark fa-file-invoice-dollar"></i></a> `;
+          buttons +=
             '<a href="#" rel="delete" data-title="Eliminar" type="button" class="btn btn-danger btn-smp btn-flat"><i class="fas text-dark fa-trash-alt"></i></a>';
           return buttons;
         },

@@ -590,13 +590,47 @@ class SaleCreateView(LoginRequiredMixin, ValidatePermissionMixin, CreateView):
         context['formVehicle'] = VehicleForm(auto_id='vehicle_%s')
         context['action'] = 'add'
         context['dl'] = get_dollar()
-        context['det'] = []
-        context['cli'] = []
+        det, cli, notices = self.load_budget()
+        context['det'] = json.dumps(det).replace('<', '\\u003c')
+        context['cli'] = cli
+        context['budget_notices'] = json.dumps(notices).replace('<', '\\u003c')
         context['data'] = getCompanyData()
         context['today'] = date.today()
         context['events'] = get_events_today()
         context['q_events'] = get_q_events_today()
         return context
+
+    def load_budget(self):
+        """Carga cliente y productos de un presupuesto (?budget=<id>) con los precios y el
+        stock ACTUALES. El presupuesto no se modifica: puede volver a facturarse."""
+        det, notices = [], []
+        budget_id = self.request.GET.get('budget', '')
+        if not budget_id.isdigit():
+            return det, [], notices
+        budget = Budget.objects.select_related('client').filter(pk=budget_id).first()
+        if budget is None:
+            notices.append('El presupuesto indicado no existe.')
+            return det, [], notices
+        for d in budget.detbudget_set.select_related('prod__category', 'prod__type_product'):
+            prod = d.prod
+            label = '{} {}'.format(prod.brand, prod.product)
+            if prod.status == 0:
+                notices.append('"{}" ya no existe en el inventario y no se cargó.'.format(label))
+                continue
+            stock = float(prod.quantity)
+            if stock <= 0:
+                notices.append('"{}" no tiene existencias y no se cargó.'.format(label))
+                continue
+            qty = float(d.quantity)
+            if qty > stock:
+                notices.append('"{}": el presupuesto pedía {:g} y solo hay {:g}; se ajustó.'.format(label, qty, stock))
+                qty = stock
+            item = prod.toJSON()
+            item['initial'] = item['quantity']
+            item['quantity'] = int(qty) if qty % 1 == 0 else qty
+            det.append(item)
+        notices.insert(0, 'Presupuesto {} cargado con los precios de hoy. El presupuesto original no se modifica.'.format(budget.budget_number))
+        return det, budget.client, notices
 
 class SaleInvoicePdfView(LoginRequiredMixin, ValidatePermissionMixin, ListView):
     permission_required = 'add_sale'
