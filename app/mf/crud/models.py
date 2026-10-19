@@ -173,6 +173,7 @@ class Product(models.Model):
     price_bs = models.DecimalField(default=0.00, max_digits=30, decimal_places=2, verbose_name="Precio bolivares")
     gain = models.DecimalField(default=0.00, max_digits=30, decimal_places=2, verbose_name="Ganancia")
     quantity = models.DecimalField(default=0, max_digits=30, decimal_places=3, verbose_name="Cantidad")
+    warranty_days = models.PositiveIntegerField(default=0, verbose_name="Garantía (días)")
     status = models.IntegerField(default=1, db_index=True)
 
     def __str__(self):
@@ -216,6 +217,64 @@ class Client(models.Model):
         verbose_name_plural = 'Clientes'
         ordering = ['id']
     
+class Position(models.Model):
+    name = models.CharField(max_length=150, verbose_name='Cargo', unique=True)
+    works_in_workshop = models.BooleanField(default=False, verbose_name='Atiende servicios de taller')
+
+    def __str__(self):
+        return self.name
+
+    def toJSON(self):
+        item = model_to_dict(self)
+        return item
+
+    class Meta:
+        verbose_name = 'Cargo'
+        verbose_name_plural = 'Cargos'
+        ordering = ['id']
+
+class Employee(models.Model):
+    names = models.CharField(max_length=150, verbose_name='Nombres y apellidos')
+    ci = models.CharField(max_length=50, unique=True, verbose_name='Cédula')
+    phone = models.CharField(max_length=50, blank=True, verbose_name='Teléfono')
+    position = models.ForeignKey(Position, on_delete=models.PROTECT, verbose_name='Cargo')
+    pay_percentage = models.DecimalField(default=0.00, max_digits=5, decimal_places=2, verbose_name='% de pago')
+    is_active = models.BooleanField(default=True, verbose_name='Activo')
+
+    def __str__(self):
+        return '{} ({})'.format(self.names, self.position.name)
+
+    def toJSON(self):
+        item = model_to_dict(self)
+        item['position'] = self.position.toJSON()
+        item['pay_percentage'] = format(self.pay_percentage, '.2f')
+        return item
+
+    class Meta:
+        verbose_name = 'Empleado'
+        verbose_name_plural = 'Empleados'
+        ordering = ['id']
+
+class Vehicle(models.Model):
+    plate = models.CharField(max_length=20, unique=True, verbose_name='Placa')
+    brand = models.CharField(max_length=100, verbose_name='Marca')
+    model = models.CharField(max_length=100, verbose_name='Modelo')
+    features = models.TextField(blank=True, verbose_name='Características')
+    # Un mismo vehículo puede estar asociado a varios clientes (lo trae uno u otro).
+    clients = models.ManyToManyField(Client, related_name='vehicles', blank=True)
+
+    def __str__(self):
+        return '{} - {} {}'.format(self.plate, self.brand, self.model)
+
+    def toJSON(self):
+        item = model_to_dict(self, exclude=['clients'])
+        return item
+
+    class Meta:
+        verbose_name = 'Vehículo'
+        verbose_name_plural = 'Vehículos'
+        ordering = ['id']
+
 class Method_pay(models.Model):
     name = models.CharField(max_length=150, verbose_name='Método de Pago', unique=True)
     type_symbol = models.CharField(max_length=3, choices=SYMBOL_CHOICES, default='$', verbose_name="Moneda")

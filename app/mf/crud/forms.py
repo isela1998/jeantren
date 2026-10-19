@@ -372,6 +372,17 @@ class ProductForm(ModelForm):
                     'value': '0.000',
                 }
             ),
+            'warranty_days':NumberInput(
+                attrs={
+                    'placeholder': 'Días',
+                    'class': 'form-control text-center',
+                    'onclick': 'this.select()',
+                    'autocomplete': 'off',
+                    'min': '0',
+                    'step': '1',
+                    'value': '0',
+                }
+            ),
         }
         exclude = ['price_bs', 'gain', 'price', 'status']
 
@@ -394,7 +405,7 @@ class ProductUpForm(ModelForm):
 
     class Meta:
         model = Product
-        fields = '__all__'
+        fields = ['quantity']
         widgets = {
             'quantity': NumberInput(attrs={
                 'placeholder': 'Cantidad',
@@ -406,7 +417,6 @@ class ProductUpForm(ModelForm):
                 'value': '0.000',
             }),
         }
-        exclude = ['product', 'code', 'category', 'type_product', 'brand', 'description', 'price', 'cost', 'gain', 'price_dl', 'price_bs', 'status']
 
     def save(self, commit=True):
         data = {}
@@ -785,3 +795,122 @@ class CashMovementForm(ModelForm):
         except Exception as e:
             data['error'] = str(e)
         return data
+
+class PositionForm(ModelForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['name'].widget.attrs['autofocus'] = True
+
+    class Meta:
+        model = Position
+        fields = ['name', 'works_in_workshop']
+        widgets = {
+            'name': TextInput(
+                attrs={
+                    'placeholder': 'Nombre del cargo',
+                    'class': 'form-control UpperCase',
+                    'autocomplete': 'off'
+                }
+            ),
+            'works_in_workshop': CheckboxInput(
+                attrs={
+                    'class': 'form-check-input',
+                }
+            ),
+        }
+
+class EmployeeForm(ModelForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['names'].widget.attrs['autofocus'] = True
+
+    class Meta:
+        model = Employee
+        fields = ['names', 'ci', 'phone', 'position', 'pay_percentage', 'is_active']
+        widgets = {
+            'names': TextInput(
+                attrs={
+                    'placeholder': 'Nombres y apellidos del empleado',
+                    'class': 'form-control UpperCase',
+                    'autocomplete': 'off'
+                }
+            ),
+            'ci': TextInput(
+                attrs={
+                    'placeholder': 'Ej. 10203040',
+                    'class': 'form-control inputNumbers',
+                    'autocomplete': 'off'
+                }
+            ),
+            'phone': TextInput(
+                attrs={
+                    'placeholder': 'Teléfono del empleado',
+                    'class': 'form-control inputNumbers',
+                    'autocomplete': 'off'
+                }
+            ),
+            'position': Select(
+                attrs={
+                    'class': 'form-control',
+                    'style': 'width: 100%; font-size: init!important;'
+                }
+            ),
+            'pay_percentage': NumberInput(
+                attrs={
+                    'placeholder': '0.00',
+                    'class': 'form-control text-center',
+                    'autocomplete': 'off',
+                    'onclick': 'this.select()',
+                    'min': '0',
+                    'max': '100',
+                    'step': '0.01',
+                    'value': '0',
+                }
+            ),
+            'is_active': CheckboxInput(
+                attrs={
+                    'class': 'form-check-input',
+                }
+            ),
+        }
+
+class VehicleForm(ModelForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['plate'].widget.attrs['autofocus'] = True
+
+    class Meta:
+        model = Vehicle
+        fields = ['plate', 'brand', 'model', 'features']
+        widgets = {
+            'plate': TextInput(
+                attrs={
+                    'placeholder': 'Placa',
+                    'class': 'form-control UpperCase',
+                    'autocomplete': 'off'
+                }
+            ),
+            'brand': TextInput(
+                attrs={
+                    'placeholder': 'Marca del vehículo',
+                    'class': 'form-control UpperCase',
+                    'autocomplete': 'off'
+                }
+            ),
+            'model': TextInput(
+                attrs={
+                    'placeholder': 'Modelo del vehículo',
+                    'class': 'form-control UpperCase',
+                    'autocomplete': 'off'
+                }
+            ),
+            'features': Textarea(
+                attrs={
+                    'placeholder': 'Características (año, color, motor, etc.)',
+                    'class': 'form-control',
+                    'rows': 3,
+                    'autocomplete': 'off'
+                }
+            ),
+        }
+

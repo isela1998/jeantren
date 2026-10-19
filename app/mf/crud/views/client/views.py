@@ -8,8 +8,8 @@ from django.db import transaction
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
 from mf.crud.mixins import IsSuperuserMixin, ValidatePermissionMixin
 
-from mf.crud.models import Client
-from mf.crud.forms import ClientForm
+from mf.crud.models import Client, Vehicle
+from mf.crud.forms import ClientForm, VehicleForm
 from mf.crud.functions import *
 
 import logging
@@ -62,6 +62,42 @@ class ClientView(LoginRequiredMixin, ValidatePermissionMixin, TemplateView):
                         client.address = request.POST['address']
                         client.contact = request.POST['contact']
                         client.save()
+            elif action == 'vehicles':
+                client = Client.objects.get(pk=request.POST['client_id'])
+                data = [v.toJSON() for v in client.vehicles.all().order_by('id')]
+            elif action == 'findvehicle':
+                plate = normalize_plate(request.POST.get('plate'))
+                vehicle = Vehicle.objects.filter(plate=plate).first() if plate else None
+                data = {'found': vehicle is not None}
+                if vehicle is not None:
+                    data['vehicle'] = vehicle.toJSON()
+                    data['associated'] = vehicle.clients.filter(pk=request.POST['client_id']).exists()
+            elif action == 'addvehicle':
+                require_perm(request.user, 'change_client')
+                with transaction.atomic():
+                    client = Client.objects.get(pk=request.POST['client_id'])
+                    vehicle, created = associate_vehicle(client, request.POST)
+                data = {'id': vehicle.id, 'created': created}
+            elif action == 'editvehicle':
+                require_perm(request.user, 'change_client')
+                with transaction.atomic():
+                    vehicle = Vehicle.objects.select_for_update().get(pk=request.POST['vehicle_id'])
+                    plate = normalize_plate(request.POST.get('plate'))
+                    brand = (request.POST.get('brand') or '').strip()
+                    model = (request.POST.get('model') or '').strip()
+                    if not plate or not brand or not model:
+                        raise UserError('Debe indicar la placa, la marca y el modelo del vehículo.')
+                    if Vehicle.objects.filter(plate=plate).exclude(pk=vehicle.pk).exists():
+                        raise UserError('Ya existe otro vehículo con esa placa.')
+                    vehicle.plate = plate
+                    vehicle.brand = brand
+                    vehicle.model = model
+                    vehicle.features = (request.POST.get('features') or '').strip()
+                    vehicle.save()
+            elif action == 'removevehicle':
+                require_perm(request.user, 'change_client')
+                client = Client.objects.get(pk=request.POST['client_id'])
+                client.vehicles.remove(Vehicle.objects.get(pk=request.POST['vehicle_id']))
             elif action == 'delete':
                 perms = ['delete_client',]
                 group = request.user.groups.first()
@@ -83,6 +119,7 @@ class ClientView(LoginRequiredMixin, ValidatePermissionMixin, TemplateView):
         context['list_url'] = reverse_lazy('crud:client')
         context['dl'] = get_dollar()
         context['form'] = ClientForm()
+        context['formVehicle'] = VehicleForm()
         context['data'] = getCompanyData()
         context['today'] = date.today()
         context['events'] = get_events_today()

@@ -55,7 +55,7 @@ function getData(low, minValue) {
         targets: [-8],
         orderable: true,
         render: function (data, type, row) {
-          let quantity = '<span>' + escapeHtml(row.brand) + ' ' + escapeHtml(data) + '</span>';
+          let quantity = '<span>' + escapeHtml(row.brand) + ' ' + escapeHtml(data) + warrantyLabel(row.warranty_days) + '</span>';
           return quantity;
         },
       },
@@ -163,6 +163,7 @@ $(function () {
       $('input[name="brand"]').val(data.brand);
       $('textarea[name="description"]').val(data.description);
       $('input[name="quantity"]').val(data.quantity);
+      $('input[name="warranty_days"]').val(data.warranty_days);
       $('.formProduct').data('qtyOriginal', data.quantity);
       $('input[name="cost"]').val(data.cost);
       $('input[name="price_dl"]').val(data.price_dl);
