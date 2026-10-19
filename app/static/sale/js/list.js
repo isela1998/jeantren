@@ -39,7 +39,7 @@ function details_vents(d) {
     html += `<span>Cantidad: ${value.quantity}</span><br>`;
     html += `<span>Precio: ${value.price}</span>`;
     if (d.budget_number && value.list_price !== null && value.list_price !== undefined && parseFloat(value.list_price) !== parseFloat(value.price)) {
-      html += ` <small class="text-muted">(precio del presupuesto; precio de lista ese día: ${value.list_price})</small>`;
+      html += ` <small class="text-muted">(precio del presupuesto)</small>`;
     }
     html += `<br>`;
     html += `<span>Subtotal: ${value.total}</span><hr>`;
