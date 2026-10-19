@@ -3,6 +3,7 @@ from django.views.generic import ListView, CreateView, UpdateView, DeleteView, V
 from django.views.decorators.csrf import csrf_exempt
 from django.utils.decorators import method_decorator
 from django.urls import reverse_lazy
+from django.shortcuts import redirect
 from django.db import connections, transaction
 from datetime import date, datetime, timedelta
 import json
@@ -450,6 +451,9 @@ class SaleCreateView(LoginRequiredMixin, ValidatePermissionMixin, CreateView):
                     sale.exchange2 = Decimal('0.00')
                     sale.status = 1
 
+                budget, budget_prices = self._budget_origin(db, requestPOST)
+                sale.budget = budget
+
                 workshop_vehicle, workshop_mechanics = self._workshop_data(requestPOST, clientId)
                 if workshop_vehicle is not None:
                     sale.includes_workshop = True
@@ -532,8 +536,12 @@ class SaleCreateView(LoginRequiredMixin, ValidatePermissionMixin, CreateView):
                     det.sale_id = sale.id
                     det.prod_id = i['id']
                     det.quantity = cantidad_vendida
-                    det.price = Decimal(str(pw.price_dl))
-                    det.total = Decimal(str(pw.price_dl)) * cantidad_vendida
+                    # Precio del presupuesto solo si el vendedor decidió mantenerlo
+                    price = Decimal(str(pw.price_dl))
+                    if i.get('price_source') == 'budget' and pw.pk in budget_prices:
+                        price = budget_prices[pw.pk]
+                    det.price = price
+                    det.total = price * cantidad_vendida
                     det.rate = dl
                     det.save(using=db)
                     
@@ -549,6 +557,25 @@ class SaleCreateView(LoginRequiredMixin, ValidatePermissionMixin, CreateView):
             }
 
         return data
+
+    def _budget_origin(self, db, post):
+        """Presupuesto del que viene la venta (opcional): debe existir y no estar ya facturado.
+        Devuelve (presupuesto, {producto_id: precio del presupuesto})."""
+        budget_id = post.get('budget_id', '')
+        if not budget_id:
+            return None, {}
+        if not budget_id.isdigit():
+            raise UserError('Presupuesto de origen inválido')
+        budget = Budget.objects.using(db).select_for_update().filter(pk=budget_id).first()
+        if budget is None:
+            raise UserError('El presupuesto de origen ya no existe')
+        invoiced = budget.active_sale()
+        if invoiced is not None:
+            raise UserError('El presupuesto {} ya fue facturado (factura {}).'.format(budget.budget_number, invoiced.invoice_number))
+        prices = {}
+        for d in budget.detbudget_set.all():
+            prices.setdefault(d.prod_id, d.price)
+        return budget, prices
 
     def get_methods_pay(self):
         data = []
@@ -590,47 +617,64 @@ class SaleCreateView(LoginRequiredMixin, ValidatePermissionMixin, CreateView):
         context['formVehicle'] = VehicleForm(auto_id='vehicle_%s')
         context['action'] = 'add'
         context['dl'] = get_dollar()
-        det, cli, notices = self.load_budget()
+        det, cli, budget = self.load_budget()
         context['det'] = json.dumps(det).replace('<', '\\u003c')
         context['cli'] = cli
-        context['budget_notices'] = json.dumps(notices).replace('<', '\\u003c')
+        context['budget'] = budget
         context['data'] = getCompanyData()
         context['today'] = date.today()
         context['events'] = get_events_today()
         context['q_events'] = get_q_events_today()
         return context
 
+    def get(self, request, *args, **kwargs):
+        budget_id = request.GET.get('budget')
+        if budget_id is not None:
+            budget = Budget.objects.filter(pk=budget_id).first() if budget_id.isdigit() else None
+            if budget is None:
+                messages.warning(request, 'El presupuesto indicado no existe.')
+                return redirect('crud:budget_list')
+            invoiced = budget.active_sale()
+            if invoiced is not None:
+                messages.warning(
+                    request,
+                    'El presupuesto {} ya fue facturado (factura {}). Para editarlo de nuevo, anule esa factura.'.format(
+                        budget.budget_number, invoiced.invoice_number))
+                return redirect('crud:budget_list')
+        return super().get(request, *args, **kwargs)
+
     def load_budget(self):
-        """Carga cliente y productos de un presupuesto (?budget=<id>) con los precios y el
-        stock ACTUALES. El presupuesto no se modifica: puede volver a facturarse."""
-        det, notices = [], []
+        """Carga cliente y productos de un presupuesto (?budget=<id>) tal como se dio: con sus
+        precios y cantidades. Cada producto trae también el precio actual para que el vendedor
+        decida si lo actualiza. El presupuesto no se modifica."""
         budget_id = self.request.GET.get('budget', '')
         if not budget_id.isdigit():
-            return det, [], notices
+            return [], [], None
         budget = Budget.objects.select_related('client').filter(pk=budget_id).first()
         if budget is None:
-            notices.append('El presupuesto indicado no existe.')
-            return det, [], notices
+            return [], [], None
+        dolar = Dolar.objects.filter(pk=1).first()
+        rate = Decimal(str(dolar.dolar)) if dolar else Decimal('0')
+        det = []
         for d in budget.detbudget_set.select_related('prod__category', 'prod__type_product'):
             prod = d.prod
-            label = '{} {}'.format(prod.brand, prod.product)
-            if prod.status == 0:
-                notices.append('"{}" ya no existe en el inventario y no se cargó.'.format(label))
-                continue
-            stock = float(prod.quantity)
-            if stock <= 0:
-                notices.append('"{}" no tiene existencias y no se cargó.'.format(label))
-                continue
-            qty = float(d.quantity)
-            if qty > stock:
-                notices.append('"{}": el presupuesto pedía {:g} y solo hay {:g}; se ajustó.'.format(label, qty, stock))
-                qty = stock
             item = prod.toJSON()
+            deleted = prod.status == 0
             item['initial'] = item['quantity']
-            item['quantity'] = int(qty) if qty % 1 == 0 else qty
+            item['current_price_dl'] = item['price_dl']
+            item['current_price_bs'] = item['price_bs']
+            item['text'] = ('||' + prod.code + '|| - ' + prod.brand + ' ' + prod.product
+                            + ' (' + prod.type_product.name + ')')
+            item['budget_price_dl'] = format(d.price, '.2f')
+            item['price_dl'] = format(d.price, '.2f')
+            item['price_bs'] = format(d.price * rate, '.2f')
+            item['price_source'] = 'budget'
+            item['deleted'] = deleted
+            qty = float(d.quantity)
+            item['quantity'] = 0 if deleted else (int(qty) if qty % 1 == 0 else qty)
+            item['budget_quantity'] = int(qty) if qty % 1 == 0 else qty
             det.append(item)
-        notices.insert(0, 'Presupuesto {} cargado con los precios de hoy. El presupuesto original no se modifica.'.format(budget.budget_number))
-        return det, budget.client, notices
+        return det, budget.client, budget
 
 class SaleInvoicePdfView(LoginRequiredMixin, ValidatePermissionMixin, ListView):
     permission_required = 'add_sale'

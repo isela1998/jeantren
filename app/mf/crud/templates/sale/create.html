@@ -147,6 +147,7 @@
                                         <option value="{{ cli.id }}">{{ cli.names }} {{ cli.ci }}</option>
                                     </select>
                                 </div>
+                                {% if budget %}<input type="hidden" name="budget_id" value="{{ budget.id }}">{% endif %}
                                 <div id="boxWorkshop" class="mb-2">
                                     <div class="form-check">
                                         <input class="form-check-input" type="checkbox" name="includes_workshop"
@@ -511,17 +512,15 @@
     sales.items.dolar1 = {{ dl.dolar1 | safe }};
     sales.items.products = {{ det | safe }};
     sales.list();
-    (function () {
-        var notices = {{ budget_notices | safe }};
-        if (notices.length) {
-            Swal.fire({
-                icon: notices.length > 1 ? 'warning' : 'info',
-                title: 'Presupuesto',
-                html: notices.map(function (n) { return $('<div>').text(n).html(); }).join('<br>'),
-                confirmButtonText: 'Entendido'
-            });
-        }
-    })();
+    window.BUDGET_ID = {% if budget %}{{ budget.id }}{% else %}null{% endif %};
+    {% if budget %}
+    Swal.fire({
+        icon: 'info',
+        title: 'Presupuesto {{ budget.budget_number|escapejs }}',
+        text: 'Se cargó tal como se dio. Si algún precio cambió, verá un aviso en el producto para actualizarlo. El presupuesto original no se modifica.',
+        confirmButtonText: 'Entendido'
+    });
+    {% endif %}
 
     $('#form-control-sede').on('change', function () {
         var select = document.getElementById('form-control-sede');

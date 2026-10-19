@@ -325,6 +325,7 @@ class Sale(models.Model):
     cancel_reason = models.CharField(max_length=255, null=True, blank=True, verbose_name='Motivo de anulación')
     includes_workshop = models.BooleanField(default=False, verbose_name='Incluye servicio de taller')
     vehicle = models.ForeignKey(Vehicle, on_delete=models.PROTECT, null=True, blank=True, related_name='sales', verbose_name='Vehículo')
+    budget = models.ForeignKey('Budget', on_delete=models.SET_NULL, null=True, blank=True, related_name='sales', verbose_name='Presupuesto de origen')
 
     def __str__(self):
         return '{}.{}'.format(self.client.names, self.client.ci)
@@ -574,6 +575,10 @@ class Budget(models.Model):
 
     def __str__(self):
         return self.budget_number
+
+    def active_sale(self):
+        """Factura vigente (no anulada) generada desde este presupuesto, si existe."""
+        return self.sales.exclude(status=2).first()
 
     def toJSON(self):
         item = model_to_dict(self)
