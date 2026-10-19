@@ -51,7 +51,7 @@ class SaleListView(LoginRequiredMixin, ValidatePermissionMixin, ListView):
                 data = []
                 sales_qs = Sale.objects.using(db).filter(
                     datejoined__gte=request.POST['start'], datejoined__lte=request.POST['end']
-                ).select_related('client', 'method_pay', 'method_pay1', 'method_pay2', 'vehicle').prefetch_related(
+                ).select_related('client', 'method_pay', 'method_pay1', 'method_pay2', 'vehicle', 'budget').prefetch_related(
                     Prefetch('detsale_set', queryset=DetSale.objects.select_related('prod__category', 'prod__type_product')),
                     'sale_mechanics__employee',
                 )
@@ -541,6 +541,7 @@ class SaleCreateView(LoginRequiredMixin, ValidatePermissionMixin, CreateView):
                     if i.get('price_source') == 'budget' and pw.pk in budget_prices:
                         price = budget_prices[pw.pk]
                     det.price = price
+                    det.list_price = Decimal(str(pw.price_dl))
                     det.total = price * cantidad_vendida
                     det.rate = dl
                     det.save(using=db)

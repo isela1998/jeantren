@@ -65,8 +65,9 @@ function getData() {
         render: function (data, type, row) {
           let buttons =
             '<a data-title="Presupuesto" rel="pdfInvoice" class="btn btn-warning btn-smp btn-flat"><i class="fas text-dark fa-file-alt"></i></a> ';
-          if (row.invoice_number) {
-            buttons += `<span class="badge badge-success" title="Anule la factura para volver a editarlo">Facturado ${escapeHtml(row.invoice_number)}</span> `;
+          if (row.sale_id) {
+            buttons +=
+              `<a href="/panel/ventas/factura/pdf/${row.sale_id}/" target="_blank" data-title="Ver factura" class="btn btn-success btn-smp btn-flat"><i class="fas text-dark fa-file-invoice-dollar"></i></a> `;
           } else {
             buttons +=
               `<a href="/panel/ventas/registrar/?budget=${row.id}" data-title="Facturar / Editar" class="btn btn-info btn-smp btn-flat"><i class="fas text-dark fa-file-invoice-dollar"></i></a> `;

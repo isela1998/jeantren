@@ -178,7 +178,15 @@ var sales = {
             } else if (parseFloat(row.quantity) > parseFloat(row.initial)) {
               badge = ` <span class="badge badge-warning">Stock insuficiente (hay ${row.initial})</span>`;
             }
-            return `<span class="pointer-1 product-name" data-title="Stock: ${row.initial}"> ${escapeHtml(row.category.name)} - ${escapeHtml(row.brand)} ${escapeHtml(row.product)} (${escapeHtml(row.type_product.name)})${warrantyLabel(row.warranty_days)}</span>${badge}`;
+            let priceNote = '';
+            if (!row.deleted && row.budget_price_dl !== undefined && parseFloat(row.budget_price_dl) !== parseFloat(row.current_price_dl)) {
+              if (row.price_source === 'budget') {
+                priceNote = `<br><small class="text-warning"><i class="fas fa-exclamation-triangle"></i> Precio actual: $${row.current_price_dl} <a href="#" rel="useCurrentPrice">Actualizar</a></small>`;
+              } else {
+                priceNote = `<br><small class="text-info">Actualizado (presupuesto: $${row.budget_price_dl}) <a href="#" rel="useBudgetPrice">Volver</a></small>`;
+              }
+            }
+            return `<span class="pointer-1 product-name" data-title="Stock: ${row.initial}"> ${escapeHtml(row.category.name)} - ${escapeHtml(row.brand)} ${escapeHtml(row.product)} (${escapeHtml(row.type_product.name)})${warrantyLabel(row.warranty_days)}</span>${badge}${priceNote}`;
           },
         },
         {
@@ -186,13 +194,7 @@ var sales = {
           class: 'text-center tdLarger',
           orderable: false,
           render: function (data, type, row) {
-            let formatted = $.fn.dataTable.render.number(',', '.', 2).display(data);
-            if (type !== 'display' || row.deleted || row.budget_price_dl === undefined) return formatted;
-            if (parseFloat(row.budget_price_dl) === parseFloat(row.current_price_dl)) return formatted;
-            if (row.price_source === 'budget') {
-              return `${formatted}<br><small class="text-warning"><i class="fas fa-exclamation-triangle"></i> Precio cambió: hoy $${row.current_price_dl} <a href="#" rel="useCurrentPrice">Actualizar</a></small>`;
-            }
-            return `${formatted}<br><small class="text-info">Actualizado (presupuesto: $${row.budget_price_dl}) <a href="#" rel="useBudgetPrice">Volver</a></small>`;
+            return $.fn.dataTable.render.number(',', '.', 2).display(data);
           },
         },
         {

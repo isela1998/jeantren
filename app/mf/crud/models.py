@@ -348,6 +348,7 @@ class Sale(models.Model):
         item['det'] = [i.toJSON() for i in self.detsale_set.all()]
         item['cancelled_at'] = timezone.localtime(self.cancelled_at).strftime('%d/%m/%Y %I:%M %p') if self.cancelled_at else ''
         item['vehicle'] = self.vehicle.toJSON() if self.vehicle_id else None
+        item['budget_number'] = self.budget.budget_number if self.budget_id else None
         item['mechanics'] = [
             {'names': m.employee.names, 'pay_percentage': format(m.pay_percentage, '.2f')}
             for m in self.sale_mechanics.all()
@@ -366,6 +367,7 @@ class DetSale(models.Model):
     quantity = models.DecimalField(default=0.00, max_digits=30, decimal_places=3, verbose_name='Cantidad')
     total = models.DecimalField(default=0.00, max_digits=30, decimal_places=2, verbose_name='Total')
     rate = models.DecimalField(default=0.00, max_digits=30, decimal_places=2, verbose_name='Tasa $')
+    list_price = models.DecimalField(null=True, blank=True, max_digits=30, decimal_places=2, verbose_name='Precio de lista $ (al momento de la venta)')
 
     def __str__(self):
         return str(self.prod)
@@ -374,6 +376,7 @@ class DetSale(models.Model):
         item = model_to_dict(self, exclude=['sale'])
         item['prod'] = self.prod.toJSON()
         item['price'] = format(self.price, '.2f')
+        item['list_price'] = format(self.list_price, '.2f') if self.list_price is not None else None
         item['quantity'] = format(self.quantity, '.0f') if self.quantity % 1 == 0 else format(self.quantity.normalize(), 'f')
         item['total'] = format(self.total, '.2f')
         item['rate'] = format(self.rate, '.2f')

@@ -513,14 +513,6 @@
     sales.items.products = {{ det | safe }};
     sales.list();
     window.BUDGET_ID = {% if budget %}{{ budget.id }}{% else %}null{% endif %};
-    {% if budget %}
-    Swal.fire({
-        icon: 'info',
-        title: 'Presupuesto {{ budget.budget_number|escapejs }}',
-        text: 'Se cargó tal como se dio. Si algún precio cambió, verá un aviso en el producto para actualizarlo. El presupuesto original no se modifica.',
-        confirmButtonText: 'Entendido'
-    });
-    {% endif %}
 
     $('#form-control-sede').on('change', function () {
         var select = document.getElementById('form-control-sede');

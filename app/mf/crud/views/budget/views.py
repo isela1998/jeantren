@@ -48,10 +48,10 @@ class BudgetListView(LoginRequiredMixin, ValidatePermissionMixin, ListView):
                 )
                 invoiced = {}
                 for sale in Sale.objects.using(db).filter(budget__isnull=False).exclude(status=2).order_by('id'):
-                    invoiced.setdefault(sale.budget_id, sale.invoice_number)
+                    invoiced.setdefault(sale.budget_id, sale.id)
                 for i in budgets_qs:
                     item = i.toJSON()
-                    item['invoice_number'] = invoiced.get(i.id)
+                    item['sale_id'] = invoiced.get(i.id)
                     data.append(item)
             elif action == 'delete':
                 require_perm(request.user, 'delete_budget')
