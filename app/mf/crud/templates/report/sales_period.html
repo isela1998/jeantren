@@ -103,7 +103,7 @@
                 <td style="font-size: 11px;">{{ r.sale.datejoined|date:"d/m/Y" }}</td>
                 <td style="font-size: 11px;">{{ r.sale.invoice_number }}</td>
                 <td style="font-size: 11px;">{{ r.sale.client.names }}</td>
-                <td style="font-size: 11px;">{{ r.sale.type_sale }}</td>
+                <td style="font-size: 11px;">{% if r.sale.type_sale == 'Al Contado' %}Contado{% else %}{{ r.sale.type_sale }}{% endif %}</td>
                 <td style="font-size: 11px;">{% if r.sale.includes_workshop %}Sí{% else %}No{% endif %}</td>
                 <td class="num" style="font-size: 11px;">{{ r.services|floatformat:2 }}</td>
                 <td class="num" style="font-size: 11px;">{{ r.products|floatformat:2 }}</td>
