@@ -1,0 +1,116 @@
+{% extends 'layout.html' %}
+{% load static %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12 col-lg-6">
+        <div class="card card-default">
+            <div class="card-header bg-info">
+                <h3 class="card-title"><i class="fas fa-file-alt"></i> Ventas por período</h3>
+            </div>
+            <div class="card-body">
+                <div class="form-row">
+                    <div class="form-group col-6">
+                        <label for="sales_start">Desde:</label>
+                        <input type="date" id="sales_start" class="form-control" value="{{ today|date:'Y-m-d' }}">
+                    </div>
+                    <div class="form-group col-6">
+                        <label for="sales_end">Hasta:</label>
+                        <input type="date" id="sales_end" class="form-control" value="{{ today|date:'Y-m-d' }}">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="sales_workshop">Ventas:</label>
+                    <select id="sales_workshop" class="form-control">
+                        <option value="all">Todas</option>
+                        <option value="yes">Solo las que incluyeron servicio de taller</option>
+                        <option value="no">Solo las que no incluyeron servicio de taller</option>
+                    </select>
+                </div>
+                <button type="button" id="btnSalesPeriod" class="btn btn-outline-info btn-block">
+                    <i class="fas fa-file-pdf"></i> Generar reporte
+                </button>
+            </div>
+        </div>
+    </div>
+    {% if request.user.is_superuser %}
+    <div class="col-12 col-lg-6">
+        <div class="card card-default">
+            <div class="card-header bg-info">
+                <h3 class="card-title"><i class="fas fa-wrench"></i> Pago a mecánicos</h3>
+            </div>
+            <div class="card-body">
+                <div class="form-row">
+                    <div class="form-group col-6">
+                        <label for="mech_start">Desde:</label>
+                        <input type="date" id="mech_start" class="form-control">
+                    </div>
+                    <div class="form-group col-6">
+                        <label for="mech_end">Hasta:</label>
+                        <input type="date" id="mech_end" class="form-control">
+                    </div>
+                </div>
+                <div class="mb-2">
+                    <a href="#" class="mech-range" data-range="week">Esta semana</a> ·
+                    <a href="#" class="mech-range" data-range="lastweek">Semana pasada</a>
+                </div>
+                <div class="form-group">
+                    <label for="mech_employee">Mecánico:</label>
+                    <select id="mech_employee" class="form-control">
+                        <option value="all">Todos</option>
+                        {% for m in mechanics %}
+                        <option value="{{ m.id }}">{{ m.names }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <button type="button" id="btnMechanicPay" class="btn btn-outline-info btn-block">
+                    <i class="fas fa-file-pdf"></i> Generar reporte
+                </button>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block javascript %}
+<script>
+    function validPeriod(startSel, endSel) {
+        let start = $(startSel).val(), end = $(endSel).val();
+        if (!start || !end) { alertSweetErrorProducts('Indique el rango de fechas'); return null; }
+        if (start > end) { alertSweetErrorProducts('La fecha inicial no puede ser mayor que la final'); return null; }
+        return `start=${start}&end=${end}`;
+    }
+
+    function isoDate(d) {
+        return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    }
+
+    $('#btnSalesPeriod').on('click', function () {
+        let period = validPeriod('#sales_start', '#sales_end');
+        if (period) window.open(`/panel/reportes/ventas/pdf/?${period}&workshop=${$('#sales_workshop').val()}`, '_blank');
+    });
+
+    $('#btnMechanicPay').on('click', function () {
+        let period = validPeriod('#mech_start', '#mech_end');
+        if (period) window.open(`/panel/reportes/mecanicos/pdf/?${period}&employee=${$('#mech_employee').val()}`, '_blank');
+    });
+
+    // Semana de lunes a domingo
+    $('.mech-range').on('click', function (e) {
+        e.preventDefault();
+        let now = new Date();
+        let monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7));
+        if ($(this).data('range') === 'lastweek') monday.setDate(monday.getDate() - 7);
+        let sunday = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 6);
+        $('#mech_start').val(isoDate(monday));
+        $('#mech_end').val(isoDate(sunday));
+    });
+
+    $('#form-control-sede').on('change', function () {
+        var select = document.getElementById('form-control-sede');
+        localStorage.setItem('sede', select.options[select.selectedIndex].value);
+        window.location.reload();
+    });
+</script>
+{% endblock %}

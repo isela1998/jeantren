@@ -129,6 +129,14 @@
                         </p>
                     </a>
                 </li>
+                <li class="nav-item">
+                    <a href="{% url 'crud:reports' %}" class="nav-link">
+                        <i class="nav-icon fas fa-chart-bar"></i>
+                        <p class="p-nav">
+                            Reportes
+                        </p>
+                    </a>
+                </li>
                 <hr class="hr_division">
                 {% if request.user.is_superuser %}
                 <li class="nav-header"><b>TABLAS BÁSICAS</b></li>

@@ -212,7 +212,8 @@ class CategoryForm(ModelForm):
                     'class': 'form-control UpperCase',
                     'autocomplete': 'off'
                 }
-            )
+            ),
+            'is_workshop_service': CheckboxInput(attrs={'class': 'form-check-input'}),
         }
         exclude = ['user_updated', 'user_creation']
 

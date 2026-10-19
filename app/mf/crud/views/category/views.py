@@ -38,10 +38,12 @@ class CategoryListView(LoginRequiredMixin, ValidatePermissionMixin, TemplateView
                 with transaction.atomic():
                     ctg = Category()
                     ctg.name = request.POST['name']
+                    ctg.is_workshop_service = request.POST.get('is_workshop_service') == 'on'
                     ctg.save()
             elif action == 'edit':
                 ctg = Category.objects.using(db).get(pk=request.POST['id'])
                 ctg.name = request.POST['name']
+                ctg.is_workshop_service = request.POST.get('is_workshop_service') == 'on'
                 ctg.save()
             elif action == 'delete':
                 with transaction.atomic():

@@ -115,6 +115,7 @@ class Dolar(models.Model):
 
 class Category(models.Model):
     name = models.CharField(max_length=150, verbose_name='Categoría', unique=True)
+    is_workshop_service = models.BooleanField(default=False, verbose_name='Es servicio de taller')
 
     def __str__(self):
         return self.name
@@ -368,6 +369,7 @@ class DetSale(models.Model):
     total = models.DecimalField(default=0.00, max_digits=30, decimal_places=2, verbose_name='Total')
     rate = models.DecimalField(default=0.00, max_digits=30, decimal_places=2, verbose_name='Tasa $')
     list_price = models.DecimalField(null=True, blank=True, max_digits=30, decimal_places=2, verbose_name='Precio de lista $ (al momento de la venta)')
+    is_service = models.BooleanField(default=False, verbose_name='Servicio de taller (al momento de la venta)')
 
     def __str__(self):
         return str(self.prod)

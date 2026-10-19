@@ -30,8 +30,20 @@ function getData() {
       $('#searchBox').css('width', '350px').focus();
       $('#data').removeClass('dataTables_filter');
     },
-    columns: [{ data: 'name', render: $.fn.dataTable.render.text() }, { data: 'name' }],
+    columns: [
+      { data: 'name', render: $.fn.dataTable.render.text() },
+      { data: 'is_workshop_service' },
+      { data: 'name' },
+    ],
     columnDefs: [
+      {
+        targets: [-2],
+        class: 'text-center',
+        orderable: false,
+        render: function (data) {
+          return data ? '<span class="badge badge-info">Servicio</span>' : '';
+        },
+      },
       {
         targets: [-1],
         class: 'text-center',
@@ -83,6 +95,7 @@ $(function () {
       $('input[name="action"]').val('edit');
       $('input[name="id"]').val(data.id);
       $('input[name="name"]').val(data.name);
+      $('input[name="is_workshop_service"]').prop('checked', data.is_workshop_service);
       $('#modalCategory').modal('show');
     })
     .on('click', 'a[rel="delete"]', function () {
