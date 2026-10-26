@@ -10,7 +10,14 @@
 {% endblock %}
 
 {% block grow1 %}
-
+<div class="d-flex flex-nowrap align-items-center">
+    <div class="form-check text-white mr-3">
+        <input class="form-check-input" type="checkbox" id="show-all">
+        <label class="form-check-label" for="show-all">Mostrar todo</label>
+    </div>
+    <input type="date" class="form-control" name="input-date" id="input-date">
+    <input type="date" class="form-control" name="input-date-2" id="input-date-2">
+</div>
 {% endblock %}
 
 {% block columns %}

@@ -88,6 +88,7 @@ function getData(start, end) {
         action: 'searchdata',
         start: start,
         end: end,
+        workshop: $('#filter-workshop').val(),
       },
       dataSrc: '',
     },
@@ -114,6 +115,16 @@ function getData(start, end) {
         targets: [-6, -7],
         orderable: true,
         class: 'text-center',
+      },
+      {
+        targets: [-6],
+        render: function (data, type, row) {
+          if (type !== 'display') return data;
+          let badge = row.includes_workshop
+            ? ' <span class="badge badge-info" title="Incluye servicio de taller"><i class="fas fa-wrench"></i> Taller</span>'
+            : '';
+          return escapeHtml(data) + badge;
+        },
       },
       {
         targets: [-5],
@@ -177,16 +188,33 @@ function getData(start, end) {
 }
 
 $(function () {
-  $('.btn-report-sales').on('click', function () {
+  function period() {
+    return `start=${$('input[name="input-date"]').val()}&end=${$('input[name="input-date-2"]').val()}`;
+  }
+
+  // Reporte de ventas por período, según el filtro de taller del listado
+  $('.btn-report-sales').on('click', function (e) {
+    e.preventDefault();
+    window.open(`/panel/reportes/ventas/pdf/?${period()}&workshop=${$('#filter-workshop').val()}`, '_blank');
+  });
+
+  // Cierre de caja (reporte por método de pago, como antes)
+  $('.btn-report-cash').on('click', function (e) {
+    e.preventDefault();
     let start = $('input[name="input-date"]').val();
     let end = $('input[name="input-date-2"]').val();
     window.open(`/panel/ventas/reporte/pdf/1/${start}/${end}/`);
   });
 
-  $('.btn-report-product').on('click', function () {
-    let start = $('input[name="input-date"]').val();
-    let end = $('input[name="input-date-2"]').val();
-    window.open(`/panel/ventas/reporte/pdf/2/${start}/${end}/`);
+  $('.btn-report-mechanics').on('click', function (e) {
+    e.preventDefault();
+    $('#mechanicPayPeriod').text(`${$('input[name="input-date"]').val()} al ${$('input[name="input-date-2"]').val()}`);
+    $('#modalMechanicPay').modal('show');
+  });
+
+  $('#btnGenerateMechanicPay').on('click', function () {
+    window.open(`/panel/reportes/mecanicos/pdf/?${period()}&employee=${$('#mechanicPayEmployee').val()}`, '_blank');
+    $('#modalMechanicPay').modal('hide');
   });
 });
 
@@ -218,7 +246,7 @@ $(function () {
     locale: 'es',
   });
 
-  $('#input-date, #input-date-2').on('change', function () {
+  $('#input-date, #input-date-2, #filter-workshop').on('change', function () {
     let start = $('input[name="input-date"]').val();
     let end = $('input[name="input-date-2"]').val();
     getData(start, end);

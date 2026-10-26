@@ -1,0 +1,87 @@
+{% load static %} {% load humanize %}<!DOCTYPE html>
+<html>
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+<title>{% block doc_title %}{% endblock %}</title>
+<style>
+    @page { size: letter; margin: 1cm 1.2cm; }
+    body { font-size: 11px; }
+    .img-invoice { width: 70px; }
+    .lbl { font-size: 11px; font-weight: 600; }
+    .val { font-size: 11px; font-weight: 300; }
+    .box { border: 1px solid #999999; padding: 4px 6px; }
+    #invoice { width: 100%; border-collapse: collapse; }
+    #invoice thead tr th {
+        text-align: left;
+        border-bottom: 1px solid black;
+        border-top: 1px solid black;
+        padding: 3px 2px;
+        font-size: 11px;
+    }
+    #invoice tbody tr td { font-size: 11px; padding: 1px 2px 0px 2px; }
+    .text-center { text-align: center; }
+    .text-right { text-align: right; }
+</style>
+<body>
+    <table>
+        <tr>
+            <td style="width: 12%;"><img src="{{ icon }}" class="img-invoice"></td>
+            <td style="width: 88%;">
+                <span style="font-size: 15px; font-weight: 600;">{{ comp.name|upper }}</span><br>
+                <span class="val"><b>R.I.F.:</b> {{ comp.nit }} &nbsp; <b>Teléfono:</b> {{ comp.phone }} &nbsp; <b>Correo:</b> {{ comp.email }}</span><br>
+                <span class="val"><b>Domicilio Fiscal:</b> {{ comp.address }}</span><br>
+                <span class="val">{{ comp.services }}</span>
+            </td>
+        </tr>
+    </table>
+    <table style="margin-top: 4px;">
+        <tr>
+            <td class="box" style="width: 62%;">
+                <span class="lbl">Cliente:</span> <span class="val">{{ client.names|upper }}</span><br>
+                <span class="lbl">Dirección:</span> <span class="val">{{ client.address|upper }}</span><br>
+                <span class="lbl">C.I./R.I.F:</span> <span class="val">{% block client_id %}{% endblock %}</span>
+                &nbsp; <span class="lbl">Contacto:</span> <span class="val">{{ client.contact|upper }}</span>
+            </td>
+            <td class="box" style="width: 38%;">
+                {% block number_box %}{% endblock %}
+            </td>
+        </tr>
+    </table>
+    <table id="invoice" repeat="1" style="margin-top: 6px;">
+        <thead>
+            <tr>{% block table_head %}{% endblock %}</tr>
+        </thead>
+        <tbody>
+            {% block table_rows %}{% endblock %}
+        </tbody>
+    </table>
+    <table style="margin-top: 6px;">
+        <tr>
+            <td class="box" style="width: 50%;">
+                <span class="lbl">Observaciones:</span><br><br>
+                <span class="lbl">Moneda:</span> <span class="val">$</span>
+            </td>
+            <td class="box" style="width: 50%;">
+                <span class="lbl">Sub-Total:</span> <span class="val">{{ document.subtotal|floatformat:"2" }}</span><br>
+                <span class="lbl">Descuento:</span> <span class="val">{{ document.discount|floatformat:"2" }}</span><br>
+                <span style="font-size: 13px; font-weight: 600;">TOTAL: {{ document.total|floatformat:"2" }}</span>
+            </td>
+        </tr>
+    </table>
+    <table style="margin-top: 14px;">
+        <tr>
+            <td style="width: 35%;"></td>
+            <td style="width: 30%; text-align: center; border-top: 1px solid black; font-size: 10px; padding-top: 3px;">
+                {{ comp.name|upper }}<br>FIRMA Y SELLO
+            </td>
+            <td style="width: 35%;"></td>
+        </tr>
+    </table>
+    <table style="margin-top: 8px; border-top: 1px solid #999999;">
+        <tr>
+            <td style="font-size: 10px; text-align: center; padding-top: 3px;">
+                {% block legend %}{% endblock %}
+            </td>
+        </tr>
+    </table>
+</body>
+</html>

@@ -199,7 +199,7 @@ $(function () {
         parameters,
         function () {
           alertSweetSuccess('Listado de Productos actualizado');
-          setTimeout(tbProduct.ajax.reload(), 5000);
+          tbProduct.ajax.reload(null, false);
         }
       );
     });
@@ -215,7 +215,7 @@ $(function () {
     submit_with_ajax(window.location.pathname, parameters, function () {
       $('#modalProduct').modal('hide');
       alertSweetSuccess('Listado de Productos actualizado');
-      setTimeout(tbProduct.ajax.reload(), 5000);
+      tbProduct.ajax.reload(null, false);
     });
   });
 
@@ -247,7 +247,7 @@ $(function () {
     submit_with_ajax(window.location.pathname, parameters, function () {
       $('#modalIncreaseProduct').modal('hide');
       alertSweetSuccess('Actualizado con éxito');
-      setTimeout(tbProduct.ajax.reload(), 5000);
+      tbProduct.ajax.reload(null, false);
     });
   });
 });

@@ -46,6 +46,9 @@ class BudgetListView(LoginRequiredMixin, ValidatePermissionMixin, ListView):
                 budgets_qs = Budget.objects.using(db).select_related('client').prefetch_related(
                     Prefetch('detbudget_set', queryset=DetBudget.objects.select_related('prod__category', 'prod__type_product'))
                 )
+                # 'all' = mostrar todos los presupuestos sin filtrar por fecha
+                if request.POST.get('all') != '1':
+                    budgets_qs = budgets_qs.filter(datejoined__gte=request.POST['start'], datejoined__lte=request.POST['end'])
                 invoiced = {}
                 for sale in Sale.objects.using(db).filter(budget__isnull=False).exclude(status=2).order_by('id'):
                     invoiced.setdefault(sale.budget_id, sale.id)
@@ -98,6 +101,8 @@ class BudgetInvoicePdfView(LoginRequiredMixin, ValidatePermissionMixin, ListView
             dataCompany = getCompanyData()
             context = {
                 'sale': budget,
+                'document': budget,
+                'client': budget.client,
                 'comp': dataCompany,
                 'url': getStaticUrl(),
                 'icon': 'https://jeantren-86cc3b8c232c.herokuapp.com/media/img/logo/logo.png',

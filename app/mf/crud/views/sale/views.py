@@ -55,6 +55,11 @@ class SaleListView(LoginRequiredMixin, ValidatePermissionMixin, ListView):
                     Prefetch('detsale_set', queryset=DetSale.objects.select_related('prod__category', 'prod__type_product')),
                     'sale_mechanics__employee',
                 )
+                workshop = request.POST.get('workshop', 'all')
+                if workshop == 'yes':
+                    sales_qs = sales_qs.filter(includes_workshop=True)
+                elif workshop == 'no':
+                    sales_qs = sales_qs.filter(includes_workshop=False)
                 for i in sales_qs:
                     item = i.toJSON()
                     if(i.status == 0):
@@ -118,6 +123,7 @@ class SaleListView(LoginRequiredMixin, ValidatePermissionMixin, ListView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context['title'] = 'Listado de Ventas'
+        context['mechanics'] = Employee.objects.filter(position__works_in_workshop=True).order_by('names')
         context['create_url'] = reverse_lazy('crud:sale_create')
         context['dl'] = get_dollar()
         context['list_url'] = reverse_lazy('crud:sale_list')
@@ -714,6 +720,8 @@ class SaleInvoicePdfView(LoginRequiredMixin, ValidatePermissionMixin, ListView):
             dataCompany = getCompanyData()
             context = {
                 'sale': sale,
+                'document': sale,
+                'client': sale.client,
                 'comp': dataCompany,
                 'url': getStaticUrl(),
                 'icon': 'https://jeantren-86cc3b8c232c.herokuapp.com/media/img/logo/logo.png',
