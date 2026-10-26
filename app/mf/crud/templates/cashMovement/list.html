@@ -39,4 +39,13 @@
 {% endblock %}
 
 {% block javascript %}
+<script>
+    window.IS_SUPERUSER = {% if request.user.is_superuser %}true{% else %}false{% endif %};
+
+    $('#form-control-sede').on('change', function () {
+        var select = document.getElementById('form-control-sede');
+        localStorage.setItem('sede', select.options[select.selectedIndex].value);
+        window.location.reload();
+    });
+</script>
 {% endblock %}

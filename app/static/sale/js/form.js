@@ -347,9 +347,10 @@ $(function () {
     });
 
     $('.btnCashMovement').on('click', function () {
-      $('form')[3].reset();
-      document.getElementById('btn_submit').innerHTML =
-        '<i class="fas fa-save"></i> Registrar';
+      $('.formCashMovement')[0].reset();
+      $('#modalCashMovement button[type="submit"]')
+        .prop('disabled', false)
+        .html('<i class="fas fa-save"></i> Registrar');
       $('#modalCashMovement').modal('show');
     });
 
@@ -584,10 +585,19 @@ $(function () {
     e.preventDefault();
     convertToUpperCase();
     let parameters = new FormData(this);
-    submit_with_ajax(window.location.pathname, parameters, function () {
-      $('#modalCashMovement').modal('hide');
-      alertSweetSuccess('Movimiento registrado con éxito');
-    });
+    // Evita registrar el movimiento dos veces con un doble clic
+    let btnSubmit = $(this).find('button[type="submit"]').prop('disabled', true);
+    submit_with_ajax_with_error(
+      window.location.pathname,
+      parameters,
+      function () {
+        $('#modalCashMovement').modal('hide');
+        alertSweetSuccess('Movimiento registrado con éxito');
+      },
+      function () {
+        btnSubmit.prop('disabled', false);
+      }
+    );
   });
 
   // Send data
