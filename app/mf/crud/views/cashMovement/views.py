@@ -47,8 +47,10 @@ class CashMovementView(LoginRequiredMixin, ValidatePermissionMixin, ListView):
                 dl = get_dollar()
                 dl_value = dl.get('dolar1')
 
-                for i in CashMovement.objects.filter(date_time__date__gte=request.POST['start'],
-                        date_time__date__lte=request.POST['end']):
+                movements = (CashMovement.objects.select_related('method_pay')
+                             .filter(date_time__date__gte=request.POST['start'], date_time__date__lte=request.POST['end'])
+                             .order_by('-date_time', '-id'))
+                for i in movements:
                     item = i.toJSON()
                     item['dl'] = float(dl_value)
                     hora_local = timezone.localtime(i.date_time)
@@ -59,9 +61,11 @@ class CashMovementView(LoginRequiredMixin, ValidatePermissionMixin, ListView):
                     data['error'] = 'Disculpe, usted no tiene permisos para ejecutar esta acción'
                 else:
                     with transaction.atomic():
-                        c = CashMovement.objects.get(pk=request.POST['id'])
+                        c = CashMovement.objects.select_for_update().get(pk=request.POST['id'])
+                        if c.status == 0:
+                            raise UserError('Este movimiento ya fue anulado')
                         c.status = 0
-                        c.save()
+                        c.save(update_fields=['status'])
             else:
                 data['error'] = 'Ha ocurrido un error'
         except Exception as e:

@@ -212,25 +212,32 @@ class SaleCreateView(LoginRequiredMixin, ValidatePermissionMixin, CreateView):
             elif action == 'cashMovement':
                 require_perm(request.user, 'add_cashmovement')
                 dolar = Dolar.objects.using(db).filter(pk=1).first()
-                dl = float(dolar.dolar) if dolar else 0
+                dl = Decimal(str(dolar.dolar)) if dolar else Decimal('0')
                 require_dollar_rate(dl)
 
-                method = Method_pay.objects.get(pk=request.POST['method_pay'])
-                type_symbol = method.type_symbol
+                tipo = request.POST.get('tipo', '')
+                if tipo not in ('INGRESO', 'EGRESO'):
+                    raise UserError('Seleccione si el movimiento es un ingreso o un egreso')
+                method = Method_pay.objects.filter(pk=request.POST.get('method_pay') or 0).exclude(pk=1).first()
+                if method is None:
+                    raise UserError('Seleccione el método de pago del movimiento')
+                amount = parse_amount(request.POST.get('amount_bs'), 'La cantidad')
+                description = request.POST.get('description', '').strip()
+                if not description:
+                    raise UserError('Indique el detalle del movimiento')
 
                 c = CashMovement()
                 c.user_id = request.user.id
-                c.tipo = request.POST['tipo']
+                c.tipo = tipo
                 c.method_pay_id = method.id
-
-                if type_symbol == 'Bs':
-                    c.amount_bs = Decimal(request.POST['amount_bs'])
-                    c.amount_dl = Decimal(request.POST['amount_bs']) / Decimal(dl)  
+                # El campo del formulario se llama amount_bs pero viene en la moneda del método elegido
+                if method.type_symbol == 'Bs':
+                    c.amount_bs = amount
+                    c.amount_dl = (amount / dl).quantize(Decimal('0.01'))
                 else:
-                    c.amount_dl = Decimal(request.POST['amount_bs'])
-                    c.amount_bs = Decimal(request.POST['amount_bs']) * Decimal(dl)  
-
-                c.description = request.POST['description']
+                    c.amount_dl = amount
+                    c.amount_bs = (amount * dl).quantize(Decimal('0.01'))
+                c.description = description[:255]
                 c.save()
             elif action in ('addBudget', 'updateBudget'):
                 try:

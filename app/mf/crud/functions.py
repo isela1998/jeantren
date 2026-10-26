@@ -4,7 +4,7 @@ from django.utils import timezone
 from datetime import date, datetime, timedelta
 from mf.crud.models import Eventos
 from mf.crud.models import CompanyInfo, Dolar, Vehicle
-from decimal import InvalidOperation
+from decimal import Decimal, InvalidOperation
 from django.core.exceptions import ObjectDoesNotExist, ValidationError
 from django.db import DatabaseError, IntegrityError
 from django.db.models import ProtectedError
@@ -412,3 +412,25 @@ def getCompanyData():
 def getStaticUrl():
     url = 'http://localhost:8000/'
     return url
+
+
+def parse_amount(value, label='El monto'):
+    """Convierte lo que escribe el usuario ('25.50', '25,50', '1.234,50', '1,234.50') a Decimal > 0.
+    Si hay punto y coma, el último es el separador decimal; con solo coma, la coma es decimal."""
+    text = str(value if value is not None else '').strip().replace(' ', '')
+    if not text:
+        raise UserError('{} es obligatorio'.format(label))
+    if ',' in text and '.' in text:
+        if text.rfind(',') > text.rfind('.'):
+            text = text.replace('.', '').replace(',', '.')
+        else:
+            text = text.replace(',', '')
+    elif ',' in text:
+        text = text.replace(',', '.')
+    try:
+        amount = Decimal(text)
+    except InvalidOperation:
+        raise UserError('{} no es un número válido'.format(label))
+    if not amount.is_finite() or amount <= 0:
+        raise UserError('{} debe ser mayor que cero'.format(label))
+    return amount
