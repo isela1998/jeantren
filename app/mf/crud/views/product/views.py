@@ -29,6 +29,10 @@ from django.contrib import messages
 import logging
 logger = logging.getLogger(__name__)
 
+# Productos con menos unidades que este límite se consideran de poco inventario
+LOW_STOCK_LIMIT = 3
+
+
 class ProductListView(LoginRequiredMixin, ValidatePermissionMixin, TemplateView):
     template_name = 'product/list.html'
     permission_required = 'view_product'
@@ -44,29 +48,19 @@ class ProductListView(LoginRequiredMixin, ValidatePermissionMixin, TemplateView)
             action = request.POST['action']
             if action == 'searchdata':
                 data = []
-                low = request.POST['low']
-                minValue = request.POST['minValue']
-
-                if low == '0':
-                    for i in Product.objects.select_related('category', 'type_product').exclude(status=0):
-                        item = i.toJSON()
-                        try:
-                            css = 'badge color2 fill-available text-light pointer-1'
-                            if(i.quantity < 5):
-                                css = 'badge color1 fill-available text-light pointer-1'
-                            item['css'] = css
-                            data.append(item)
-                        except Exception as e:
-                            data['error'] = error_message(e)  
-                else:
-                    for i in (Product.objects.select_related('category', 'type_product').filter(quantity__lte=minValue)
-                              .exclude(status=0).exclude(category__is_workshop_service=True)):
-                        item = i.toJSON()
-                        try:
-                            item['css'] = 'badge color1 fill-available text-light pointer-1'
-                            data.append(item)
-                        except Exception as e:
-                            data['error'] = error_message(e)       
+                for i in Product.objects.select_related('category', 'type_product').exclude(status=0):
+                    item = i.toJSON()
+                    # Los servicios de taller no usan inventario: no aplican al poco inventario
+                    service = i.category.is_workshop_service
+                    item['is_service'] = service
+                    item['low_stock'] = (not service) and i.quantity < LOW_STOCK_LIMIT
+                    if service:
+                        item['css'] = 'badge badge-secondary fill-available text-light pointer-1'
+                    elif item['low_stock']:
+                        item['css'] = 'badge color1 fill-available text-light pointer-1'
+                    else:
+                        item['css'] = 'badge color2 fill-available text-light pointer-1'
+                    data.append(item)
             elif action == 'add':
                 perms = ['add_product']
                 group = request.user.groups.first()
