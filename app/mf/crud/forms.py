@@ -756,7 +756,8 @@ class CashMovementForm(ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         if 'method_pay' in self.fields:
-            self.fields['method_pay'].queryset = self.fields['method_pay'].queryset.exclude(id=1)
+            # Sin 'No aplica' ni Cashea: Cashea no es caja, es una cuenta por cobrar que se concilia aparte
+            self.fields['method_pay'].queryset = self.fields['method_pay'].queryset.exclude(id=1).exclude(es_cashea=True)
 
     class Meta:
         model = CashMovement
