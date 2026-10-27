@@ -95,7 +95,8 @@ $(function () {
   // Por defecto: el día actual; "Mostrar todo" ignora las fechas
   function refresh() {
     let all = $('#show-all').is(':checked');
-    $('#input-date, #input-date-2').prop('disabled', all);
+    // Con "Todas las fechas" se ocultan los campos de fecha, como en el listado de créditos
+    document.getElementById('groupDate').style.setProperty('display', all ? 'none' : 'flex', 'important');
     getData($('input[name="input-date"]').val(), $('input[name="input-date-2"]').val(), all);
   }
 

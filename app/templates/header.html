@@ -21,27 +21,22 @@
                 {% if credit_alerts_count %}<span class="badge badge-danger navbar-badge">{{ credit_alerts_count }}</span>{% endif %}
             </a>
             <div class="dropdown-menu dropdown-menu-right" style="left: inherit; right: 0px; min-width: 330px;">
-                <span class="dropdown-item dropdown-header"><b>Créditos con más de {{ credit_alert_days }} días sin cobrar</b></span>
+                <div style="max-height: 60vh; overflow-y: auto;">
                 {% for c in credit_alerts %}
                 <a href="{% url 'crud:credit_list' %}" class="dropdown-item">
                     <div class="d-flex justify-content-between">
                         <span><i class="fas fa-user mr-1"></i> {{ c.name|slice:":28" }}</span>
                         <b>${{ c.debt|floatformat:2 }}</b>
                     </div>
-                    <small class="text-muted">Último crédito: {{ c.date|date:"d/m/Y" }} ({{ c.days }} días)</small>
+                    <small class="text-muted">Último crédito: {{ c.date|date:"d/m/Y" }} ({{ c.days }} día{{ c.days|pluralize }})</small>
                 </a>
                 <div class="dropdown-divider"></div>
                 {% empty %}
                 <span class="dropdown-item text-muted">No hay créditos pendientes por cobrar.</span>
                 <div class="dropdown-divider"></div>
                 {% endfor %}
-                {% if credit_alerts_extra %}
-                <span class="dropdown-item text-muted">y {{ credit_alerts_extra }} más…</span>
-                {% endif %}
-                {% if credit_alerts_count %}
-                <span class="dropdown-item"><b>Total pendiente: ${{ credit_alerts_total|floatformat:2 }}</b></span>
-                {% endif %}
-                <a href="{% url 'crud:credit_list' %}" class="dropdown-item dropdown-footer bg-secondary">Ir a Ventas a Crédito</a>
+                </div>
+                <a href="{% url 'crud:credit_list' %}" class="dropdown-item dropdown-footer bg-secondary">Ir a listado de créditos</a>
             </div>
         </li>
         {% endif %}

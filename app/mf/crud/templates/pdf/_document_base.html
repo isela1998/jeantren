@@ -5,7 +5,7 @@
 <style>
     @page { size: letter; margin: 1cm 1.2cm; }
     body { font-size: 11px; }
-    .img-invoice { width: 70px; }
+    .img-invoice { width: 140px; }
     .lbl { font-size: 11px; font-weight: 600; }
     .val { font-size: 11px; font-weight: 300; }
     .box { border: 1px solid #999999; padding: 4px 6px; }
@@ -24,8 +24,8 @@
 <body>
     <table>
         <tr>
-            <td style="width: 12%;"><img src="{{ icon }}" class="img-invoice"></td>
-            <td style="width: 88%;">
+            <td style="width: 21%;"><img src="{{ icon }}" class="img-invoice"></td>
+            <td style="width: 79%;">
                 <span style="font-size: 15px; font-weight: 600;">{{ comp.name|upper }}</span><br>
                 <span class="val"><b>R.I.F.:</b> {{ comp.nit }} &nbsp; <b>Teléfono:</b> {{ comp.phone }} &nbsp; <b>Correo:</b> {{ comp.email }}</span><br>
                 <span class="val"><b>Domicilio Fiscal:</b> {{ comp.address }}</span><br>
