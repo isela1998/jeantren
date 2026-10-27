@@ -257,3 +257,39 @@ function warrantyLabel(days) {
   let d = parseInt(days) || 0;
   return d > 0 ? ' (Gar. ' + d + 'd)' : '';
 }
+
+// Formulario de producto: los servicios de taller no usan inventario ni tienen costo ni precio al mayor.
+// Con una categoría de servicio esos campos quedan deshabilitados en 0 (readonly para que se envíe el 0).
+function applyServiceCategory(form) {
+  let $form = $(form);
+  let ids = (window.SERVICE_CATEGORY_IDS || []).map(String);
+  let isService = ids.indexOf(String($form.find('select[name="category"]').val())) !== -1;
+  $form.find('input[name="cost"], input[name="price_dl_wholesale"], input[name="quantity"]').each(function () {
+    let $input = $(this);
+    if (isService) {
+      if (!$input.prop('readonly')) $input.data('prevValue', $input.val());
+      $input.val(0).prop('readonly', true).addClass('bg-light').attr('tabindex', -1);
+    } else if ($input.prop('readonly')) {
+      let prev = $input.data('prevValue');
+      if (prev !== undefined) $input.val(prev);
+      $input.prop('readonly', false).removeClass('bg-light').removeAttr('tabindex');
+    }
+  });
+  $form.find('input[name="is_wholesale_enabled"]').each(function () {
+    if (isService) $(this).prop('checked', false);
+    $(this).prop('disabled', isService);
+  });
+}
+
+$(document).on('change', '.formProduct select[name="category"]', function () {
+  applyServiceCategory($(this).closest('form'));
+});
+
+// Después de limpiar el formulario hay que volver a evaluar la categoría
+$(document).on('reset', '.formProduct', function () {
+  let form = this;
+  $(form).find('input[name="cost"], input[name="price_dl_wholesale"], input[name="quantity"]').removeData('prevValue');
+  setTimeout(function () {
+    applyServiceCategory(form);
+  }, 0);
+});

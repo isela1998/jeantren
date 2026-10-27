@@ -508,6 +508,7 @@
     </form>
 </div>
 <script>
+    window.SERVICE_CATEGORY_IDS = {{ service_category_ids|safe }};
     window.CASHEA_METHOD_ID = {{ cashea_method_id|default_if_none:"null" }};
     sales.items.dolar1 = {{ dl.dolar1 | safe }};
     sales.items.products = {{ det | safe }};

@@ -74,17 +74,17 @@ class ProductListView(LoginRequiredMixin, ValidatePermissionMixin, TemplateView)
                     # cost = float(request.POST['cost'])
                     # gain_margin = price_dl - cost
 
+                    # Los servicios de taller no usan inventario ni tienen costo ni precio al mayor
+                    service = Category.objects.filter(pk=request.POST['category'], is_workshop_service=True).exists()
+
                     price_dl = float(request.POST['price_dl'])
                     price_bs = price_dl * float(dolar.dolar)
-                    cost = float(request.POST['cost'])
+                    cost = 0 if service else float(request.POST['cost'])
                     price = price_bs / iva
                     
-                    quantity = float(request.POST['quantity'])
+                    quantity = 0 if service else float(request.POST['quantity'])
                     if quantity < 0:
                         raise UserError('La cantidad no puede ser negativa')
-                    # Los servicios de taller no usan inventario: su cantidad siempre es 0
-                    if Category.objects.filter(pk=request.POST['category'], is_workshop_service=True).exists():
-                        quantity = 0
 
                     with transaction.atomic():
                         p = Product()
@@ -97,12 +97,12 @@ class ProductListView(LoginRequiredMixin, ValidatePermissionMixin, TemplateView)
                         p.quantity = quantity
                         p.cost = cost
                         p.price_dl = price_dl
-                        p.price_dl_wholesale = float(request.POST['price_dl_wholesale'])
+                        p.price_dl_wholesale = 0 if service else float(request.POST['price_dl_wholesale'])
                         p.warranty_days = parse_warranty_days(request.POST.get('warranty_days'))
                         p.price
                         p.price = price
                         p.price_bs = price_bs
-                        p.is_wholesale_enabled = request.POST.get('is_wholesale_enabled') == 'on'
+                        p.is_wholesale_enabled = (not service) and request.POST.get('is_wholesale_enabled') == 'on'
                         p.save()     
             elif action == 'addCategory':
                 perms = ['add_category']
@@ -135,7 +135,9 @@ class ProductListView(LoginRequiredMixin, ValidatePermissionMixin, TemplateView)
                     dolar = Dolar.objects.using(db).get(pk=1)
                     iva = float(1.16)
 
-                    cost = float(request.POST['cost'])
+                    # Los servicios de taller no usan inventario ni tienen costo ni precio al mayor
+                    service = Category.objects.filter(pk=request.POST['category'], is_workshop_service=True).exists()
+                    cost = 0 if service else float(request.POST['cost'])
                     price_dl = float(request.POST['price_dl'])
                     price_bs = price_dl * float(dolar.dolar)
                     price = price_bs / iva
@@ -150,10 +152,9 @@ class ProductListView(LoginRequiredMixin, ValidatePermissionMixin, TemplateView)
                         p.description = request.POST['description']
                         # El stock solo cambia si el usuario lo modificó y nadie lo movió
                         # (ventas, anulaciones, entradas) mientras editaba.
-                        new_qty = Decimal(request.POST['quantity'])
+                        new_qty = Decimal(request.POST.get('quantity') or 0)
                         original = request.POST.get('quantity_original')
-                        if Category.objects.filter(pk=request.POST['category'], is_workshop_service=True).exists():
-                            # Los servicios de taller no usan inventario: su cantidad siempre es 0
+                        if service:
                             p.quantity = Decimal('0')
                         elif original not in (None, '') and Decimal(original) != new_qty:
                             if new_qty < 0:
@@ -166,11 +167,11 @@ class ProductListView(LoginRequiredMixin, ValidatePermissionMixin, TemplateView)
                             p.quantity = new_qty
                         p.cost = cost
                         p.price_dl = price_dl
-                        p.price_dl_wholesale = float(request.POST['price_dl_wholesale'])
+                        p.price_dl_wholesale = 0 if service else float(request.POST['price_dl_wholesale'])
                         p.warranty_days = parse_warranty_days(request.POST.get('warranty_days'))
                         p.price = price
                         p.price_bs = price_bs
-                        p.is_wholesale_enabled = request.POST.get('is_wholesale_enabled') == 'on'
+                        p.is_wholesale_enabled = (not service) and request.POST.get('is_wholesale_enabled') == 'on'
                         p.save()
             elif action == 'IncreaseProduct':
                 perms = ['change_product']
@@ -218,6 +219,7 @@ class ProductListView(LoginRequiredMixin, ValidatePermissionMixin, TemplateView)
         context['title'] = 'Productos'
         context['dl'] = get_dollar()
         context['formProduct'] = ProductForm()
+        context['service_category_ids'] = json.dumps(list(Category.objects.filter(is_workshop_service=True).values_list('id', flat=True)))
         context['formUpProduct'] = ProductUpForm()
         context['formCategory'] = CategoryForm()
         context['formType'] = TypeProductForm()

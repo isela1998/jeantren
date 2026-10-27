@@ -70,6 +70,7 @@
 
 
 {% block javascript %}
+<script>window.SERVICE_CATEGORY_IDS = {{ service_category_ids|safe }};</script>
 <!-- Modal Agregar Productos -->
 <div class="modal fade" id="modalProduct" tabindex="-1" aria-labelledby="exampleModalLabel" aria-hidden="true">
     <form method="post" action="." class="formProduct" enctype="multipart/form-data">

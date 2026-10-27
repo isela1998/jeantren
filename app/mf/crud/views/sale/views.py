@@ -283,18 +283,17 @@ class SaleCreateView(LoginRequiredMixin, ValidatePermissionMixin, CreateView):
                     # cost = float(request.POST['cost'])
                     # gain_margin = price_dl - cost
 
+                    # Los servicios de taller no usan inventario ni tienen costo
+                    service = Category.objects.filter(pk=request.POST['category'], is_workshop_service=True).exists()
+
                     price_dl = float(request.POST['price_dl'])
                     price_bs = price_dl * float(dolar.dolar)
-                    cost = float(request.POST['cost'])
+                    cost = 0 if service else float(request.POST['cost'])
                     price = price_bs / iva
                     
-                    quantity = float(request.POST['quantity'])
+                    quantity = 0 if service else float(request.POST['quantity'])
                     if quantity < 0:
                         raise UserError('La cantidad no puede ser negativa')
-                    
-                    # Los servicios de taller no usan inventario: su cantidad siempre es 0
-                    if Category.objects.filter(pk=request.POST['category'], is_workshop_service=True).exists():
-                        quantity = 0
 
                     with transaction.atomic():
                         p = Product()
@@ -649,6 +648,7 @@ class SaleCreateView(LoginRequiredMixin, ValidatePermissionMixin, CreateView):
         context['formClient'] = ClientForm()
         context['formMethod'] = MethodPayForm()
         context['formProduct'] = ProductForm()
+        context['service_category_ids'] = json.dumps(list(Category.objects.filter(is_workshop_service=True).values_list('id', flat=True)))
         context['formCashMovement'] = CashMovementForm()
         context['methods'] = self.get_methods_pay()
         cashea_method = Method_pay.objects.filter(es_cashea=True).first()

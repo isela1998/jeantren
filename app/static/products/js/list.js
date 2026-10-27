@@ -71,10 +71,22 @@ function getData() {
         },
       },
       {
-        targets: [-2, -3, -4, -5],
+        targets: [-2, -3],
         class: 'text-center',
         orderable: true,
         render: $.fn.dataTable.render.number('.', ',', 2),
+      },
+      {
+        // Costo y precio al mayor no aplican a los servicios de taller
+        targets: [-4, -5],
+        class: 'text-center',
+        orderable: true,
+        render: function (data, type, row) {
+          if (row.is_service && type === 'display') {
+            return '<span class="badge badge-secondary fill-available text-light pointer-1" style="width: 30px;">-</span>';
+          }
+          return $.fn.dataTable.render.number('.', ',', 2).display(data);
+        },
       },
       {
         targets: [-1],
@@ -177,6 +189,7 @@ $(function () {
       $('input[name="price_dl_wholesale"]').val(data.price_dl_wholesale);
       $('input[name="price_bs"]').val(data.price_bs);
       $('input[name="is_wholesale_enabled"]').prop('checked', data.is_wholesale_enabled);
+      applyServiceCategory('.formProduct');
       $('#modalProduct').modal('show');
     })
     .on('click', 'a[rel="increase"]', function () {

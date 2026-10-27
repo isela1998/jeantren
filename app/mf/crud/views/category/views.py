@@ -46,8 +46,9 @@ class CategoryListView(LoginRequiredMixin, ValidatePermissionMixin, TemplateView
                 ctg.is_workshop_service = request.POST.get('is_workshop_service') == 'on'
                 ctg.save()
                 if ctg.is_workshop_service:
-                    # Los servicios de taller no usan inventario: sus productos quedan en cantidad 0
-                    Product.objects.using(db).filter(category=ctg).update(quantity=0)
+                    # Los servicios de taller no usan inventario ni tienen costo ni precio al mayor
+                    Product.objects.using(db).filter(category=ctg).update(
+                        quantity=0, cost=0, price_dl_wholesale=0, is_wholesale_enabled=False)
             elif action == 'delete':
                 with transaction.atomic():
                     Category.objects.using('default').get(pk=request.POST['id']).delete()
