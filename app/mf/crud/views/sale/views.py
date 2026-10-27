@@ -235,7 +235,8 @@ class SaleCreateView(LoginRequiredMixin, ValidatePermissionMixin, CreateView):
                 tipo = request.POST.get('tipo', '')
                 if tipo not in ('INGRESO', 'EGRESO'):
                     raise UserError('Seleccione si el movimiento es un ingreso o un egreso')
-                method = Method_pay.objects.filter(pk=request.POST.get('method_pay') or 0).exclude(pk=1).first()
+                method = (Method_pay.objects.filter(pk=request.POST.get('method_pay') or 0)
+                          .exclude(pk=1).exclude(es_cashea=True).first())
                 if method is None:
                     raise UserError('Seleccione el método de pago del movimiento')
                 amount = parse_amount(request.POST.get('amount_bs'), 'La cantidad')
