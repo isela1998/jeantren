@@ -140,6 +140,7 @@ var sales = {
   },
   list: function () {
     this.calculate_invoice();
+    if (typeof syncWorkshop === 'function') syncWorkshop();
     
     if (typeof getDifference === 'function') {
         getDifference();
@@ -175,7 +176,7 @@ var sales = {
             let badge = '';
             if (row.deleted) {
               badge = ' <span class="badge badge-danger">Producto no existe</span>';
-            } else if (parseFloat(row.quantity) > parseFloat(row.initial)) {
+            } else if (!row.category.is_workshop_service && parseFloat(row.quantity) > parseFloat(row.initial)) {
               badge = ` <span class="badge badge-warning">Stock insuficiente (hay ${row.initial})</span>`;
             }
             let priceNote = '';
@@ -186,7 +187,7 @@ var sales = {
                 priceNote = `<br><small class="text-info">Actualizado (presupuesto: $${row.budget_price_dl}) <a href="#" rel="useBudgetPrice">Volver</a></small>`;
               }
             }
-            return `<span class="pointer-1 product-name" data-title="Stock: ${row.initial}"> ${escapeHtml(row.category.name)} - ${escapeHtml(row.brand)} ${escapeHtml(row.product)} (${escapeHtml(row.type_product.name)})${warrantyLabel(row.warranty_days)}</span>${badge}${priceNote}`;
+            return `<span class="pointer-1 product-name" data-title="${row.category.is_workshop_service ? 'Servicio (sin inventario)' : 'Stock: ' + row.initial}"> ${escapeHtml(row.category.name)} - ${escapeHtml(row.brand)} ${escapeHtml(row.product)} (${escapeHtml(row.type_product.name)})${warrantyLabel(row.warranty_days)}</span>${badge}${priceNote}`;
           },
         },
         {
@@ -220,6 +221,8 @@ var sales = {
           return;
         }
         let maxVal = parseFloat(data.initial) || 0;
+        // Los servicios de taller no usan inventario: sin límite de cantidad
+        if (data.category.is_workshop_service) maxVal = 100000;
         // Presupuesto con más cantidad que el stock: se respeta lo presupuestado; el servidor valida al facturar
         if (data.budget_quantity !== undefined) maxVal = Math.max(maxVal, parseFloat(data.budget_quantity) || 0);
         const product = $(row).find('span.product-name').text().trim();
@@ -667,7 +670,7 @@ $(function () {
       }
     }
 
-    if ($('#includes_workshop').is(':checked') && !workshopComplete()) {
+    if (workshopRequired() && !workshopComplete()) {
       alertSweetErrorProducts('Complete el servicio de taller (vehículo y mecánico) con el botón del vehículo, junto al cliente.');
       return false;
     }
@@ -848,16 +851,35 @@ function workshopComplete() {
   return !!workshop.vehicleId && workshop.mechanics.length > 0;
 }
 
+// La venta incluye servicio de taller cuando hay un producto de una categoría de servicio
+function workshopRequired() {
+  return activeProducts().some(function (p) {
+    return p.category && p.category.is_workshop_service;
+  });
+}
+
+// Habilita el botón del vehículo según los productos del carrito
+function syncWorkshop() {
+  let required = workshopRequired();
+  $('#btnWorkshop').prop('disabled', !required)
+    .toggleClass('btn-outline-secondary', !required)
+    .toggleClass('btn-outline-info', required);
+  if (!required) {
+    workshop = { vehicleId: '', vehicleText: '', mechanics: [] };
+  }
+  renderWorkshopSummary();
+}
+
 function renderWorkshopSummary() {
   let summary = $('#workshopSummary');
   let hidden = $('#workshopHidden').empty();
-  if (!$('#includes_workshop').is(':checked')) {
+  if (!workshopRequired()) {
     summary.hide().text('');
     return;
   }
   if (workshopComplete()) {
     summary
-      .removeClass('text-danger').addClass('text-success')
+      .removeClass('text-danger').addClass('text-success').css('color', '')
       .text('Vehículo: ' + workshop.vehicleText + ' · Mecánico(s): ' + workshop.mechanics.map((m) => m.name).join(', '))
       .show();
     hidden.append($('<input type="hidden" name="workshop_vehicle">').val(workshop.vehicleId));
@@ -866,8 +888,8 @@ function renderWorkshopSummary() {
     });
   } else {
     summary
-      .removeClass('text-success').addClass('text-danger')
-      .text('Falta completar el servicio de taller (vehículo y mecánico): use el botón del vehículo.')
+      .removeClass('text-success text-danger').css('color', '#d9730d')
+      .text('La venta incluye servicio de taller: seleccione el vehículo y el mecánico con el botón del vehículo, junto al cliente.')
       .show();
   }
 }
@@ -912,16 +934,6 @@ function vehicleParams(action) {
 }
 
 $(function () {
-  $('#includes_workshop').on('change', function () {
-    $('#btnWorkshop').prop('disabled', !this.checked)
-      .toggleClass('btn-outline-secondary', !this.checked)
-      .toggleClass('btn-outline-info', this.checked);
-    if (!this.checked) {
-      workshop = { vehicleId: '', vehicleText: '', mechanics: [] };
-    }
-    renderWorkshopSummary();
-  });
-
   $('#btnWorkshop').on('click', function () {
     if (!$('select[name="searchClient"]').val()) {
       alertSweetErrorProducts('Seleccione primero el cliente');

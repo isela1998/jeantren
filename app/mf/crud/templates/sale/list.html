@@ -11,6 +11,17 @@
 
 {% block grow1 %}
 <div class="d-flex flex-nowrap">
+    <select id="filter-type" class="form-control mr-2" style="min-width: 130px;">
+        <option value="all" selected>Todas</option>
+        <option value="cash">Contado</option>
+        <option value="credit">Crédito</option>
+        <option value="cancelled">Anuladas</option>
+    </select>
+    <select id="filter-workshop" class="form-control mr-2" style="min-width: 150px;">
+        <option value="all">Todas</option>
+        <option value="yes">Con taller</option>
+        <option value="no">Sin taller</option>
+    </select>
     <input type="date" class="form-control" name="input-date" id="input-date">
     <input type="date" class="form-control" name="input-date-2" id="input-date-2">
 </div>
@@ -34,14 +45,52 @@
 {% endblock %}
 
 {% block buttons_list %}
+<a href="#" class="btn btn-outline-info btn-report-cash">
+    <i class="fas fa-cash-register"></i> <span> Cierre de caja</span></a>
 <a href="#" class="btn btn-outline-info btn-report-sales">
-    <i class="fas fa-file-alt"></i> <span> Generar reporte de ventas</span></a>
+    <i class="fas fa-file-alt"></i> <span> Reporte de ventas</span></a>
+{% if request.user.is_superuser %}
+<a href="#" class="btn btn-outline-info btn-report-mechanics">
+    <i class="fas fa-wrench"></i> <span> Pago a mecánicos</span></a>
+{% endif %}
 
 <!-- <a href="#" class="btn btn-outline-info btn-report-product">
     <i class="fas fa-boxes"></i> <span> Generar reporte de productos</span></a> -->
 {% endblock %}
 
 {% block javascript %}
+{% if request.user.is_superuser %}
+<!-- Modal Pago a mecánicos -->
+<div class="modal fade" id="modalMechanicPay" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><b><i class="fas text-primary fa-wrench"></i> Pago a mecánicos</b></h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body">
+                <p class="mb-2">Período: <b id="mechanicPayPeriod"></b></p>
+                <div class="form-group">
+                    <label for="mechanicPayEmployee">Mecánico:</label>
+                    <select id="mechanicPayEmployee" class="form-control">
+                        <option value="all">Todos</option>
+                        {% for m in mechanics %}
+                        <option value="{{ m.id }}">{{ m.names }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <small class="text-muted">El período es el de las fechas del listado.</small>
+            </div>
+            <div class="modal-footer">
+                <button type="button" id="btnGenerateMechanicPay" class="btn btn-outline-info btn-block">
+                    <i class="fas fa-file-pdf"></i> Generar reporte</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
 <div class="modal sx" id="modalDetails" tabindex="-1" role="dialog">
     <div class="modal-dialog" role="document">
         <div class="modal-content">

@@ -13,7 +13,7 @@ from decimal import Decimal
 from mf.crud.mixins import IsSuperuserMixin, ValidatePermissionMixin
 from django.contrib.auth.mixins import LoginRequiredMixin
 
-from mf.crud.models import Product, Sale, Credit, DetCredit, Budget, DetSale, DetBudget, Client, Method_pay, Dolar, CashMovement, CuentaPorCobrarCashea, Employee, SaleMechanic, Vehicle
+from mf.crud.models import Category, Product, Sale, Credit, DetCredit, Budget, DetSale, DetBudget, Client, Method_pay, Dolar, CashMovement, CuentaPorCobrarCashea, Employee, SaleMechanic, Vehicle
 from mf.crud.forms import SaleForm, ClientForm, MethodPayForm, ProductForm, CashMovementForm, VehicleForm
 from mf.crud.functions import *
 from django.db.models import Case, F, IntegerField, Prefetch, Q, Sum, Value, When
@@ -55,6 +55,19 @@ class SaleListView(LoginRequiredMixin, ValidatePermissionMixin, ListView):
                     Prefetch('detsale_set', queryset=DetSale.objects.select_related('prod__category', 'prod__type_product')),
                     'sale_mechanics__employee',
                 )
+                # Tipo de venta: contado (pagada), crédito o anulada; combinable con las demás opciones
+                sale_type = request.POST.get('sale_type', 'all')
+                if sale_type == 'cash':
+                    sales_qs = sales_qs.filter(status=0)
+                elif sale_type == 'credit':
+                    sales_qs = sales_qs.filter(status=1)
+                elif sale_type == 'cancelled':
+                    sales_qs = sales_qs.filter(status=2)
+                workshop = request.POST.get('workshop', 'all')
+                if workshop == 'yes':
+                    sales_qs = sales_qs.filter(includes_workshop=True)
+                elif workshop == 'no':
+                    sales_qs = sales_qs.filter(includes_workshop=False)
                 for i in sales_qs:
                     item = i.toJSON()
                     if(i.status == 0):
@@ -86,7 +99,10 @@ class SaleListView(LoginRequiredMixin, ValidatePermissionMixin, ListView):
                             'Contacte a un administrador si de verdad necesita revertirla.'
                         )
 
-                    for i in DetSale.objects.using(db).filter(sale_id=sale.id):
+                    for i in DetSale.objects.using(db).filter(sale_id=sale.id).select_related('prod__category'):
+                        # Los servicios de taller no usan inventario: no hay stock que devolver
+                        if i.is_service or i.prod.category.is_workshop_service:
+                            continue
                         Product.objects.using(db).filter(pk=i.prod_id).update(
                             quantity=F('quantity') + i.quantity
                         )
@@ -112,12 +128,13 @@ class SaleListView(LoginRequiredMixin, ValidatePermissionMixin, ListView):
                 data['error'] = 'Ha ocurrido un error'
         except Exception as e:
             log_error(logger, e, '[%s] error en acción=%s usuario=%s', __name__, request.POST.get('action'), request.user)
-            data['error'] = error_message(e)
+            data = {'error': error_message(e)}
         return JsonResponse(data, safe=False)
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context['title'] = 'Listado de Ventas'
+        context['mechanics'] = Employee.objects.filter(position__works_in_workshop=True).order_by('names')
         context['create_url'] = reverse_lazy('crud:sale_create')
         context['dl'] = get_dollar()
         context['list_url'] = reverse_lazy('crud:sale_list')
@@ -156,7 +173,7 @@ class SaleCreateView(LoginRequiredMixin, ValidatePermissionMixin, CreateView):
                 # marca, categoría o tipo, sin importar el orden en que se escriban.
                 products = (Product.objects.using(db)
                             .select_related('category', 'type_product')
-                            .exclude(quantity__lte=0).exclude(status=0))
+                            .filter(Q(quantity__gt=0) | Q(category__is_workshop_service=True)).exclude(status=0))
                 for word in term.split()[:8]:
                     products = products.filter(
                         Q(code__icontains=word) | Q(product__icontains=word) | Q(brand__icontains=word)
@@ -274,15 +291,18 @@ class SaleCreateView(LoginRequiredMixin, ValidatePermissionMixin, CreateView):
                     # cost = float(request.POST['cost'])
                     # gain_margin = price_dl - cost
 
+                    # Los servicios de taller no usan inventario ni tienen costo
+                    service = Category.objects.filter(pk=request.POST['category'], is_workshop_service=True).exists()
+
                     price_dl = float(request.POST['price_dl'])
                     price_bs = price_dl * float(dolar.dolar)
-                    cost = float(request.POST['cost'])
+                    cost = 0 if service else float(request.POST['cost'])
                     price = price_bs / iva
                     
-                    quantity = float(request.POST['quantity'])
+                    quantity = 0 if service else float(request.POST['quantity'])
                     if quantity < 0:
                         raise UserError('La cantidad no puede ser negativa')
-                    
+
                     with transaction.atomic():
                         p = Product()
                         p.category_id = request.POST['category']
@@ -301,16 +321,17 @@ class SaleCreateView(LoginRequiredMixin, ValidatePermissionMixin, CreateView):
             else:
                 data['error'] = 'No ha ingresado a ninguna opción'
         except Exception as e:
-            data['error'] = error_message(e)
+            data = {'error': error_message(e)}
         return JsonResponse(data, safe=False)
 
-    def _workshop_data(self, post, client_id):
+    def _workshop_data(self, post, client_id, product_ids):
         """
-        Si la venta incluye servicio de taller exige un vehículo del cliente y al
+        La venta incluye servicio de taller cuando alguno de sus productos es de una
+        categoría de servicio de taller. En ese caso exige un vehículo del cliente y al
         menos un mecánico activo (cargo que atiende taller). Devuelve
         (vehículo, [empleados]); (None, []) si no incluye servicio de taller.
         """
-        if post.get('includes_workshop') not in ('on', 'true', '1'):
+        if not Product.objects.filter(pk__in=product_ids, category__is_workshop_service=True).exists():
             return None, []
 
         try:
@@ -432,7 +453,8 @@ class SaleCreateView(LoginRequiredMixin, ValidatePermissionMixin, CreateView):
                 budget, budget_prices = self._budget_origin(db, requestPOST)
                 sale.budget = budget
 
-                workshop_vehicle, workshop_mechanics = self._workshop_data(requestPOST, clientId)
+                workshop_vehicle, workshop_mechanics = self._workshop_data(
+                    requestPOST, clientId, [int(i['id']) for i in sales['products']])
                 if workshop_vehicle is not None:
                     sale.includes_workshop = True
                     sale.vehicle = workshop_vehicle
@@ -500,15 +522,20 @@ class SaleCreateView(LoginRequiredMixin, ValidatePermissionMixin, CreateView):
                     if cantidad_vendida <= 0:
                         raise UserError(f"Se detectó una cantidad inválida ({cantidad_vendida}) para el producto '{pw.category.name} - {pw.product} ({pw.type_product.name})'. Por favor, verifique e intente de nuevo.")
 
-                    stock_actual = Decimal(str(pw.quantity))
+                    # Los servicios de taller no usan inventario: no se valida ni se descuenta stock
+                    if pw.category.is_workshop_service:
+                        stock_actual = None
+                    else:
+                        stock_actual = Decimal(str(pw.quantity))
 
-                    if stock_actual < cantidad_vendida:
+                    if stock_actual is not None and stock_actual < cantidad_vendida:
                         stock_formateado = int(stock_actual) if stock_actual % 1 == 0 else float(stock_actual)
                         cant_formateada = int(cantidad_vendida) if cantidad_vendida % 1 == 0 else float(cantidad_vendida)        
                         raise UserError(f"Stock insuficiente para '{pw.category.name} - {pw.product} ({pw.type_product.name})'. Disponible: {stock_formateado}, Solicitado: {cant_formateada}")
                     
-                    pw.quantity = stock_actual - cantidad_vendida
-                    pw.save(using=db)
+                    if stock_actual is not None:
+                        pw.quantity = stock_actual - cantidad_vendida
+                        pw.save(using=db)
 
                     det = DetSale()
                     det.sale_id = sale.id
@@ -629,6 +656,7 @@ class SaleCreateView(LoginRequiredMixin, ValidatePermissionMixin, CreateView):
         context['formClient'] = ClientForm()
         context['formMethod'] = MethodPayForm()
         context['formProduct'] = ProductForm()
+        context['service_category_ids'] = json.dumps(list(Category.objects.filter(is_workshop_service=True).values_list('id', flat=True)))
         context['formCashMovement'] = CashMovementForm()
         context['methods'] = self.get_methods_pay()
         cashea_method = Method_pay.objects.filter(es_cashea=True).first()
@@ -714,6 +742,8 @@ class SaleInvoicePdfView(LoginRequiredMixin, ValidatePermissionMixin, ListView):
             dataCompany = getCompanyData()
             context = {
                 'sale': sale,
+                'document': sale,
+                'client': sale.client,
                 'comp': dataCompany,
                 'url': getStaticUrl(),
                 'icon': 'https://jeantren-86cc3b8c232c.herokuapp.com/media/img/logo/logo.png',
@@ -738,6 +768,13 @@ class SalesPdfView(LoginRequiredMixin, ValidatePermissionMixin, ListView):
     def link_callback(self, uri, rel):
         return resolve_pdf_uri(uri)
 
+    @staticmethod
+    def sale_rate(sale, fallback):
+        """Tasa del dólar de la venta (la que se registró al facturar). Si no se guardó (ventas muy
+        antiguas con tasa 0) se usa la tasa de respaldo recibida."""
+        rate = float(sale.rate or 0)
+        return rate if rate > 0 else float(fallback)
+
     def getByPayMethod(self, start, end, exchange_rate=1.0):
         data = []
         grand_total_usd = 0.0 
@@ -757,23 +794,21 @@ class SalesPdfView(LoginRequiredMixin, ValidatePermissionMixin, ListView):
                 cash_in = 0.0
                 cash_out = 0.0
                 quantity = 0 
-                
+                # Equivalente en dólares de lo cobrado en bolívares, a la tasa de cada operación
+                # (la de la venta, la del abono o la del movimiento) y no a la tasa de hoy
+                usd_net = 0.0
+
                 for s in sales:
-                    if s.method_pay_id == idMethodPay and float(s.received) > 0:
-                        sales_amount += float(s.received)
-                        quantity += 1  # Suma operación
-                        
-                    if s.method_pay1_id == idMethodPay and float(s.received1) > 0:
-                        sales_amount += float(s.received1)
-                        quantity += 1  # Suma operación
-                        
-                    if s.method_pay2_id == idMethodPay and float(s.received2) > 0:
-                        sales_amount += float(s.received2)
-                        quantity += 1  # Suma operación
+                    for method_id, received in ((s.method_pay_id, s.received), (s.method_pay1_id, s.received1), (s.method_pay2_id, s.received2)):
+                        if method_id == idMethodPay and float(received) > 0:
+                            sales_amount += float(received)
+                            quantity += 1  # Suma operación
+                            usd_net += float(received) / self.sale_rate(s, exchange_rate) if type_total == 'Bs' else 0.0
 
                 for c in credits:
                     if c.method_pay_id == idMethodPay:
                         quantity += 1  # Suma operación abono
+                        usd_net += float(c.quantity)  # dólares equivalentes guardados al registrar el abono
                         if type_total == '$':
                             payments_amount += float(c.quantity)
                         elif type_total == 'Bs':
@@ -788,9 +823,11 @@ class SalesPdfView(LoginRequiredMixin, ValidatePermissionMixin, ListView):
                 for mov in movements:
                     quantity += 1
                     if mov.tipo == 'INGRESO':
+                        usd_net += float(mov.amount_dl)  # dólares guardados al registrar el movimiento
                         if type_total == '$': cash_in += float(mov.amount_dl)
                         elif type_total == 'Bs': cash_in += float(mov.amount_bs)
                     elif mov.tipo == 'EGRESO':
+                        usd_net -= float(mov.amount_dl)
                         if type_total == '$': cash_out += float(mov.amount_dl)
                         elif type_total == 'Bs': cash_out += float(mov.amount_bs)
 
@@ -800,8 +837,7 @@ class SalesPdfView(LoginRequiredMixin, ValidatePermissionMixin, ListView):
                 if type_total == '$':
                     grand_total_usd += net_final
                 elif type_total == 'Bs':
-                    if float(exchange_rate) > 0:
-                        grand_total_usd += round(net_final / float(exchange_rate), 2)
+                    grand_total_usd += round(usd_net, 2)
 
                 result = {
                     'id': idMethodPay,
@@ -824,7 +860,7 @@ class SalesPdfView(LoginRequiredMixin, ValidatePermissionMixin, ListView):
     def getByTypeSales(self, start, end, exchange_rate):
         data = {}
         cash = credit = payments = 0
-        acumulado_usd = acumulado_bs = totalCredit = totalPayments = totalCashea = 0.0
+        acumulado_usd = acumulado_bs_usd = totalCredit = totalPayments = totalCashea = 0.0
 
         try:
             allPayments = DetCredit.objects.filter(last_credit_date__gte=start, last_credit_date__lte=end).exclude(operation='+').exclude(status=0).exclude(status=2)
@@ -835,15 +871,15 @@ class SalesPdfView(LoginRequiredMixin, ValidatePermissionMixin, ListView):
                     cash += 1
                     # La porción pagada con Cashea no es caja: es una cuenta por cobrar (se reporta aparte)
                     if a.method_pay and a.received > 0 and not a.method_pay.es_cashea:
-                        if str(a.method_pay.type_symbol).strip() == 'Bs': acumulado_bs += float(a.received)
+                        if str(a.method_pay.type_symbol).strip() == 'Bs': acumulado_bs_usd += float(a.received) / self.sale_rate(a, exchange_rate)
                         else: acumulado_usd += float(a.received)
                     
                     if a.method_pay1 and a.received1 > 0 and not a.method_pay1.es_cashea:
-                        if str(a.method_pay1.type_symbol).strip() == 'Bs': acumulado_bs += float(a.received1)
+                        if str(a.method_pay1.type_symbol).strip() == 'Bs': acumulado_bs_usd += float(a.received1) / self.sale_rate(a, exchange_rate)
                         else: acumulado_usd += float(a.received1)
                             
                     if a.method_pay2 and a.received2 > 0 and not a.method_pay2.es_cashea:
-                        if str(a.method_pay2.type_symbol).strip() == 'Bs': acumulado_bs += float(a.received2)
+                        if str(a.method_pay2.type_symbol).strip() == 'Bs': acumulado_bs_usd += float(a.received2) / self.sale_rate(a, exchange_rate)
                         else: acumulado_usd += float(a.received2)
                     
                 elif a.type_sale == 'Crédito':
@@ -869,7 +905,8 @@ class SalesPdfView(LoginRequiredMixin, ValidatePermissionMixin, ListView):
             payments += cuentas_conciliadas.count()
             totalPayments += float(cuentas_conciliadas.aggregate(total=Sum('monto_financiado'))['total'] or 0)
 
-            totalCash = acumulado_usd + round(acumulado_bs / float(exchange_rate), 2)
+            # Los bolívares se convirtieron a la tasa de cada venta, no a la de hoy
+            totalCash = acumulado_usd + round(acumulado_bs_usd, 2)
                 
             data = {
                 'cash': cash, 'credit': credit, 'payments': payments,
@@ -964,19 +1001,14 @@ class SalesPdfView(LoginRequiredMixin, ValidatePermissionMixin, ListView):
 
                 method = Method_pay.objects.get(pk=m.method_pay.id)
 
-                if(method.type_symbol == 'Bs'):
-                    amount = amount_bs
-                    if(m.tipo == 'INGRESO'):
-                        total_ingresos += amount
-                    else:
-                        total_egresos += amount
+                # Se muestra en la moneda del método; el total en dólares usa los dólares
+                # guardados al registrar el movimiento (a la tasa de ese día)
+                amount = amount_bs if method.type_symbol == 'Bs' else amount_dl
+                if m.tipo == 'INGRESO':
+                    total_ingresos_dl += amount_dl
                 else:
-                    amount = amount_dl
-                    if(m.tipo == 'INGRESO'):
-                        total_ingresos_dl += amount
-                    else:
-                        total_egresos_dl += amount
-                
+                    total_egresos_dl += amount_dl
+
                 hora_local = timezone.localtime(m.date_time)
                 date_formatted = hora_local.strftime('%d/%m/%Y %I:%M %p')
                 
@@ -991,17 +1023,7 @@ class SalesPdfView(LoginRequiredMixin, ValidatePermissionMixin, ListView):
                 }
                 data.append(detail)
 
-            if float(exchange_rate) > 0:
-                ingresos_convertidos_bs = total_ingresos / float(exchange_rate)
-                egresos_convertidos_bs = total_egresos / float(exchange_rate)
-            else:
-                ingresos_convertidos_bs = 0.0
-                egresos_convertidos_bs = 0.0
-                
-            gran_total_ingresos_usd = total_ingresos_dl + ingresos_convertidos_bs
-            gran_total_egresos_usd = total_egresos_dl + egresos_convertidos_bs
-                
-            total_neto_global_usd = gran_total_ingresos_usd - gran_total_egresos_usd
+            total_neto_global_usd = total_ingresos_dl - total_egresos_dl
                 
             return {
                 'movements': data,

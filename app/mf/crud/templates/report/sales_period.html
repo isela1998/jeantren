@@ -81,7 +81,7 @@
     </table><br>
     <table><thead><tr>
         <th style="font-size: 14px; text-align: left;">VENTAS POR PERÍODO DEL {{ start|date:"d/m/Y" }} AL {{ end|date:"d/m/Y" }}
-            — {% if workshop == 'yes' %}SOLO CON SERVICIO DE TALLER{% elif workshop == 'no' %}SOLO SIN SERVICIO DE TALLER{% else %}TODAS LAS VENTAS{% endif %}</th>
+            — {% if sale_type == 'cash' %}CONTADO{% elif sale_type == 'credit' %}CRÉDITO{% elif sale_type == 'cancelled' %}ANULADAS{% else %}TODAS LAS VENTAS{% endif %}{% if workshop == 'yes' %} · SOLO CON SERVICIO DE TALLER{% elif workshop == 'no' %} · SOLO SIN SERVICIO DE TALLER{% endif %}</th>
     </tr></thead></table><br>
     <table id="invoice" style="width: 100%; border-collapse: collapse;">
         <thead>
@@ -152,6 +152,6 @@
         </tbody>
     </table>
     {% endif %}
-    <br><span style="font-size: 10px;">Montos en dólares. Incluye ventas al contado y a crédito; excluye ventas anuladas. El total de cada venta es servicios + productos − descuento.</span>
+    <br><span style="font-size: 10px;">Montos en dólares. {% if sale_type == 'cancelled' %}Solo ventas anuladas.{% else %}Incluye ventas al contado y a crédito; excluye ventas anuladas.{% endif %} El total de cada venta es servicios + productos − descuento.</span>
 </body>
 </html>

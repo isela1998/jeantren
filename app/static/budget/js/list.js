@@ -2,7 +2,7 @@ var tableBudget;
 var sede = localStorage.getItem('sede');
 var sede_id = 0;
 
-function getData() {
+function getData(start, end, all) {
   tableBudget = $('#data').DataTable({
     ordering: true,
     order: [[2, 'desc']],
@@ -20,6 +20,9 @@ function getData() {
       data: {
         sede: sede,
         action: 'searchdata',
+        start: start,
+        end: end,
+        all: all ? 1 : 0,
       },
       dataSrc: '',
     },
@@ -86,7 +89,19 @@ $(function () {
   $('#i_card_title').removeClass().addClass('text-dark fas fa-city');
   $('#i_card_title2').removeClass().addClass('text-dark fas fa-shopping-cart');
 
-  getData();
+  $('#input-date').datetimepicker({ format: 'YYYY-MM-DD', date: moment().format('YYYY-MM-DD'), locale: 'es' });
+  $('#input-date-2').datetimepicker({ format: 'YYYY-MM-DD', date: moment().format('YYYY-MM-DD'), locale: 'es' });
+
+  // Por defecto: el día actual; "Mostrar todo" ignora las fechas
+  function refresh() {
+    let all = $('#show-all').is(':checked');
+    // Con "Todas las fechas" se ocultan los campos de fecha, como en el listado de créditos
+    document.getElementById('groupDate').style.setProperty('display', all ? 'none' : 'flex', 'important');
+    getData($('input[name="input-date"]').val(), $('input[name="input-date-2"]').val(), all);
+  }
+
+  $('#input-date, #input-date-2, #show-all').on('change', refresh);
+  refresh();
 });
 
 $(function () {

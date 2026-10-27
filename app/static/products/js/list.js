@@ -3,7 +3,7 @@ var modal_title;
 var sede = localStorage.getItem('sede');
 var sede_id = 0;
 
-function getData(low, minValue) {
+function getData() {
   $('#i_card_title').removeClass().addClass('text-dark fas fa-boxes');
   $('#i_card_title2').removeClass().addClass('text-dark fas fa-th-list');
 
@@ -24,8 +24,6 @@ function getData(low, minValue) {
       data: {
         sede: sede,
         action: 'searchdata',
-        low: low,
-        minValue: minValue
       },
       dataSrc: '',
     },
@@ -47,8 +45,11 @@ function getData(low, minValue) {
       $("input[type='search']").attr('id', 'searchBox');
       $("input[type='search']").attr('autocomplete', 'off');
       $("select[name='data_length'], #searchBox").removeClass('input-sm');
-      $('#searchBox').css('width', '350px').focus();
+      $('#searchBox').css('width', '350px');
+      // No quitar el foco al que está usando los filtros
+      if (!$(document.activeElement).closest('#productFilters').length) $('#searchBox').focus();
       $('#data').removeClass('dataTables_filter');
+      updateProductCount();
     },
     columnDefs: [
       {
@@ -64,15 +65,28 @@ function getData(low, minValue) {
         class: 'text-center',
         orderable: false,
         render: function (data, type, row) {
-          let quantity = `<span class="${row.css}" style="width: 30px;">${data}</span`;
-          return quantity;
+          // Los servicios de taller no usan inventario: la cantidad no aplica
+          let value = row.is_service ? '-' : data;
+          return `<span class="${row.css}" style="width: 30px;">${value}</span>`;
         },
       },
       {
-        targets: [-2, -3, -4, -5],
+        targets: [-2, -3],
         class: 'text-center',
         orderable: true,
         render: $.fn.dataTable.render.number('.', ',', 2),
+      },
+      {
+        // Costo y precio al mayor no aplican a los servicios de taller
+        targets: [-4, -5],
+        class: 'text-center',
+        orderable: true,
+        render: function (data, type, row) {
+          if (row.is_service && type === 'display') {
+            return '-';
+          }
+          return $.fn.dataTable.render.number('.', ',', 2).display(data);
+        },
       },
       {
         targets: [-1],
@@ -81,8 +95,13 @@ function getData(low, minValue) {
         render: function (data, type, row) {
           let buttons =
             '<a href="#" rel="edit" data-title="Editar datos" type="button" class="btn btn-warning btn-smp btn-flat"><i class="fas text-dark fa-edit"></i></a> ';
-          buttons +=
-            '<a href="#" rel="increase" data-title="Incrementar" type="button" class="btn btn-info btn-smp btn-flat"><i class="fas text-dark fa-plus"></i></a> ';
+          if (row.is_service) {
+            buttons +=
+              '<span data-title="Los servicios no usan inventario" style="display: inline-block;"><a href="#" rel="increase" aria-disabled="true" tabindex="-1" type="button" class="btn btn-info btn-smp btn-flat disabled" style="pointer-events: none; opacity: 0.5;"><i class="fas text-dark fa-plus"></i></a></span> ';
+          } else {
+            buttons +=
+              '<a href="#" rel="increase" data-title="Incrementar" type="button" class="btn btn-info btn-smp btn-flat"><i class="fas text-dark fa-plus"></i></a> ';
+          }
           buttons +=
             '<a href="#" rel="delete" data-title="Eliminar" type="button" class="btn btn-danger btn-smp btn-flat"><i class="fas text-dark fa-trash-alt"></i></a> ';
           return buttons;
@@ -105,7 +124,7 @@ $(function () {
   });
 
   modal_title = $('.modal-title');
-  getData(0, 5);
+  getData();
 
   if ($('input[name="group"]').val() == 1) {
     tbProduct.column(-1).visible(false);
@@ -170,9 +189,11 @@ $(function () {
       $('input[name="price_dl_wholesale"]').val(data.price_dl_wholesale);
       $('input[name="price_bs"]').val(data.price_bs);
       $('input[name="is_wholesale_enabled"]').prop('checked', data.is_wholesale_enabled);
+      applyServiceCategory('.formProduct');
       $('#modalProduct').modal('show');
     })
     .on('click', 'a[rel="increase"]', function () {
+      if ($(this).hasClass('disabled')) return false;
       $('form')[3].reset();
       let tr = tbProduct.cell($(this).closest('td, li')).index();
       let data = tbProduct.row(tr.row).data();
@@ -199,7 +220,7 @@ $(function () {
         parameters,
         function () {
           alertSweetSuccess('Listado de Productos actualizado');
-          setTimeout(tbProduct.ajax.reload(), 5000);
+          tbProduct.ajax.reload(null, false);
         }
       );
     });
@@ -215,7 +236,7 @@ $(function () {
     submit_with_ajax(window.location.pathname, parameters, function () {
       $('#modalProduct').modal('hide');
       alertSweetSuccess('Listado de Productos actualizado');
-      setTimeout(tbProduct.ajax.reload(), 5000);
+      tbProduct.ajax.reload(null, false);
     });
   });
 
@@ -247,38 +268,77 @@ $(function () {
     submit_with_ajax(window.location.pathname, parameters, function () {
       $('#modalIncreaseProduct').modal('hide');
       alertSweetSuccess('Actualizado con éxito');
-      setTimeout(tbProduct.ajax.reload(), 5000);
+      tbProduct.ajax.reload(null, false);
     });
   });
 });
 
-function auxInventary() {
-  let result = 0;
-  const checkbox = document.getElementById('lowQuantity');
-
-  if (checkbox && checkbox.checked) { 
-    result = 1;
-  }
-  
-  return result;
+// ---- Filtros de la tabla (se aplican sobre los productos ya cargados) ----
+function productFilterPasses(row) {
+  let category = $('#filterCategory').val();
+  let type = $('#filterType').val();
+  let brand = $('#filterBrand').val();
+  let stock = $('#filterStock').val();
+  if (category && String(row.category.id) !== category) return false;
+  if (type && String(row.type_product.id) !== type) return false;
+  if (brand && row.brand !== brand) return false;
+  // Los servicios de taller no usan inventario: solo cuentan en "Servicios de taller"
+  if (stock === 'low' && !row.low_stock) return false;
+  if (stock === 'out' && (row.is_service || parseFloat(row.quantity) > 0)) return false;
+  if (stock === 'in' && (row.is_service || !(parseFloat(row.quantity) > 0))) return false;
+  if (stock === 'services' && !row.is_service) return false;
+  return true;
 }
 
-function searchLowQuantity() {
-    const checkbox = document.getElementById('lowQuantity');
-    const container = document.getElementById('minQuantityContainer');
-    const inputNumber = document.getElementById('minQuantityValue');
-    
-    if (checkbox.checked) {
-        container.style.display = 'block';
-    } else {
-        container.style.display = 'none';
-    }
+$.fn.dataTable.ext.search.push(function (settings, searchData, index, rowData) {
+  if (settings.nTable.id !== 'data') return true;
+  return productFilterPasses(rowData);
+});
 
-    let isChecked = checkbox.checked;
-    let minValue = inputNumber.value ? parseInt(inputNumber.value) : 3;
-
-    getData(auxInventary(), minValue);
+function fillFilter(select, entries, allLabel) {
+  let current = select.val();
+  select.empty().append($('<option>').val('').text(allLabel));
+  entries.forEach(function (e) {
+    select.append($('<option>').val(e.value).text(e.text));
+  });
+  if (select.find('option').filter(function () { return this.value === current; }).length) select.val(current);
 }
+
+// Llena categoría, tipo y marca con los valores que existen en la tabla
+function refreshFilterOptions() {
+  let categories = {}, types = {}, brands = {};
+  tbProduct.rows().data().each(function (row) {
+    categories[row.category.id] = row.category.name;
+    types[row.type_product.id] = row.type_product.name;
+    if (row.brand) brands[row.brand] = row.brand;
+  });
+  let toEntries = (map, byValue) =>
+    Object.keys(map).map((k) => ({ value: k, text: map[k] })).sort((a, b) => a.text.localeCompare(b.text, 'es'));
+  fillFilter($('#filterCategory'), toEntries(categories), 'Todas');
+  fillFilter($('#filterType'), toEntries(types), 'Todos');
+  fillFilter($('#filterBrand'), toEntries(brands), 'Todas');
+}
+
+function updateProductCount() {
+  if (!tbProduct) return;
+  let shown = tbProduct.rows({ search: 'applied' }).count();
+  let total = tbProduct.rows().count();
+  $('#productCount').text(shown === total ? `${total} productos` : `${shown} de ${total} productos`);
+}
+
+$(function () {
+  $('#data').on('xhr.dt', function () {
+    // Las opciones se arman cuando ya están cargados los datos
+    setTimeout(refreshFilterOptions, 0);
+  });
+  $('#filterCategory, #filterType, #filterBrand, #filterStock').on('change', function () {
+    tbProduct.draw();
+  });
+  $('#btnClearFilters').on('click', function () {
+    $('#filterCategory, #filterType, #filterBrand, #filterStock').val('');
+    tbProduct.search('').draw();
+  });
+});
 
 function closeModal() {
   $('#modalDownloadWholesalePriceList').modal('hide');

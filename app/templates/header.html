@@ -14,22 +14,32 @@
     </ul>
 
     <ul class="navbar-nav ml-auto">
-        <li class="nav-item dropdown" id="calendar-notifications" style="margin: 5px;">
-            <a class="nav-link" data-toggle="dropdown" href="#" aria-expanded="false">
+        {% if credit_alerts_count is not None %}
+        <li class="nav-item dropdown" id="credit-notifications" style="margin: 5px;">
+            <a class="nav-link" data-toggle="dropdown" href="#" aria-expanded="false" title="Ventas a crédito por cobrar">
                 <i class="far fa-bell text-white" style="font-size: 1.3em;"></i>
-                <span class="badge badge-warning navbar-badge">{{ q_events }}</span>
+                {% if credit_alerts_count %}<span class="badge badge-danger navbar-badge">{{ credit_alerts_count }}</span>{% endif %}
             </a>
-            <div class="dropdown-menu dropdown-menu-right" style="left: inherit; right: 0px;">
-                {% for i in events %}
-                <a href="{% url 'crud:events' %}" class="dropdown-item">
-                    <i class="fas fa-calendar-alt mr-2"></i> {{ i.name|slice:":19" }}...
-                    <span class="float-right text-muted text-sm">{{ i.day }}</span>
+            <div class="dropdown-menu dropdown-menu-right" style="left: inherit; right: 0px; min-width: 330px;">
+                <div style="max-height: 60vh; overflow-y: auto;">
+                {% for c in credit_alerts %}
+                <a href="{% url 'crud:credit_list' %}" class="dropdown-item">
+                    <div class="d-flex justify-content-between">
+                        <span><i class="fas fa-user mr-1"></i> {{ c.name|slice:":28" }}</span>
+                        <b>${{ c.debt|floatformat:2 }}</b>
+                    </div>
+                    <small class="text-muted">Último crédito: {{ c.date|date:"d/m/Y" }} ({{ c.days }} día{{ c.days|pluralize }})</small>
                 </a>
-                <hr>
+                <div class="dropdown-divider"></div>
+                {% empty %}
+                <span class="dropdown-item text-muted">No hay créditos pendientes por cobrar.</span>
+                <div class="dropdown-divider"></div>
                 {% endfor %}
-                <a href="{% url 'crud:events' %}" class="dropdown-item dropdown-footer bg-secondary">Ir al
-                    Calendario</a>
+                </div>
+                <a href="{% url 'crud:credit_list' %}" class="dropdown-item dropdown-footer bg-secondary">Ir a listado de créditos</a>
+            </div>
         </li>
+        {% endif %}
         <li class="nav-item" id="user-info" style="margin-top: 5px; padding-left: 0px!important;">
             <a class="nav-link text-white pointer-1" href="#">
                 {{ request.user|upper }} <i class="fas fa-user text-white" aria-hidden="true"></i>
