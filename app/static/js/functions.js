@@ -259,7 +259,7 @@ function warrantyLabel(days) {
 }
 
 // Formulario de producto: los servicios de taller no usan inventario ni tienen costo ni precio al mayor.
-// Con una categoría de servicio esos campos quedan deshabilitados en 0 (readonly para que se envíe el 0).
+// Con una categoría de servicio esos campos quedan deshabilitados en 0 (el servidor ya los guarda en 0).
 function applyServiceCategory(form) {
   let $form = $(form);
   let ids = (window.SERVICE_CATEGORY_IDS || []).map(String);
@@ -267,12 +267,12 @@ function applyServiceCategory(form) {
   $form.find('input[name="cost"], input[name="price_dl_wholesale"], input[name="quantity"]').each(function () {
     let $input = $(this);
     if (isService) {
-      if (!$input.prop('readonly')) $input.data('prevValue', $input.val());
-      $input.val(0).prop('readonly', true).addClass('bg-light').attr('tabindex', -1);
-    } else if ($input.prop('readonly')) {
+      if (!$input.prop('disabled')) $input.data('prevValue', $input.val());
+      $input.val(0).prop('disabled', true);
+    } else if ($input.prop('disabled')) {
       let prev = $input.data('prevValue');
       if (prev !== undefined) $input.val(prev);
-      $input.prop('readonly', false).removeClass('bg-light').removeAttr('tabindex');
+      $input.prop('disabled', false);
     }
   });
   $form.find('input[name="is_wholesale_enabled"]').each(function () {
