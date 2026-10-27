@@ -7,8 +7,8 @@
     <span class="lbl">Fecha emisión:</span> <span class="val">{{ document.datejoined|date:"d/m/Y" }}</span>
 {% endblock %}
 {% block table_head %}
-    <th style="width: 12%;">CÓDIGO</th>
-    <th style="width: 52%;">PRODUCTO</th>
+    <th style="width: 20%;">CÓDIGO</th>
+    <th style="width: 44%;">PRODUCTO</th>
     <th style="width: 8%; text-align: center;">CANT</th>
     <th style="width: 14%; text-align: center;">PRECIO ($)</th>
     <th style="width: 14%; text-align: right;">TOTAL</th>
@@ -16,7 +16,7 @@
 {% block table_rows %}
     {% for d in document.detbudget_set.all %}
     <tr>
-        <td>{{ d.prod.code }}</td>
+        <td class="code">{{ d.prod.code }}</td>
         <td>{{ d.prod.brand }} {{ d.prod.product }} ({{ d.prod.type_product.name }}){% if d.prod.warranty_days > 0 %} - Garantía: {{ d.prod.warranty_days }} días{% endif %}</td>
         <td class="text-center">{{ d.quantity }}</td>
         <td class="text-center">{{ d.price|intcomma }}</td>
