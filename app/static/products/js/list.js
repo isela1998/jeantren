@@ -83,7 +83,7 @@ function getData() {
         orderable: true,
         render: function (data, type, row) {
           if (row.is_service && type === 'display') {
-            return '<span class="badge badge-secondary fill-available text-light pointer-1" style="width: 30px;">-</span>';
+            return '-';
           }
           return $.fn.dataTable.render.number('.', ',', 2).display(data);
         },
