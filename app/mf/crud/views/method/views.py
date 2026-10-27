@@ -31,6 +31,17 @@ class MethodListView(LoginRequiredMixin, ValidatePermissionMixin, TemplateView):
                 raise UserError('Ya existe otro método marcado como Cashea. Desmárquelo primero antes de marcar uno nuevo.')
             raise
 
+    @staticmethod
+    def _surcharge(post):
+        """Recargo Cashea (%) escrito en el formulario: entre 0 y 100."""
+        try:
+            value = Decimal(str(post.get('cashea_surcharge_percent', '6')).replace(',', '.'))
+        except InvalidOperation:
+            raise UserError('El recargo Cashea no es un número válido')
+        if value < 0 or value > 100:
+            raise UserError('El recargo Cashea debe estar entre 0 y 100')
+        return value
+
     def post(self, request, *args, **kwargs):
         data = {}
         db = 'default'
@@ -53,12 +64,14 @@ class MethodListView(LoginRequiredMixin, ValidatePermissionMixin, TemplateView):
                 method.name = request.POST['name']
                 method.type_symbol = request.POST['type_symbol']
                 method.es_cashea = request.POST.get('es_cashea') in ('on', 'true', '1')
+                method.cashea_surcharge_percent = self._surcharge(request.POST) if method.es_cashea else method.cashea_surcharge_percent
                 self._save_method(method)
             elif action == 'edit':
                 method = Method_pay.objects.using(db).get(pk=request.POST['id'])
                 method.name = request.POST['name']
                 method.type_symbol = request.POST['type_symbol']
                 method.es_cashea = request.POST.get('es_cashea') in ('on', 'true', '1')
+                method.cashea_surcharge_percent = self._surcharge(request.POST) if method.es_cashea else method.cashea_surcharge_percent
                 self._save_method(method)
             elif action == 'delete':
                 Method_pay.objects.using('default').get(pk=request.POST['id']).delete()

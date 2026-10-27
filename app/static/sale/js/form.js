@@ -101,6 +101,33 @@ function ejecutarEnvioVenta(formElement, btnSubmit) {
     );
 }
 
+// ---- Venta con Cashea: los precios llevan el recargo configurado en el método Cashea ----
+function casheaActive() {
+  return $('#cashea_prices').is(':checked') && window.CASHEA_PERCENT != null;
+}
+
+// Precio con recargo en centavos enteros, redondeando .5 hacia arriba (igual que el servidor)
+function casheaPriceOf(base) {
+  let pct = Math.round(parseFloat(window.CASHEA_PERCENT) * 100);
+  let cents = Math.round(parseFloat(base) * 100);
+  return Math.floor((cents * (10000 + pct) + 5000) / 10000) / 100;
+}
+
+// Precio sin recargo de un producto del carrito (el del presupuesto o el actual, según lo elegido)
+function basePriceOf(item) {
+  if (item.price_source === 'budget' && item.budget_price_dl !== undefined) return parseFloat(item.budget_price_dl);
+  if (item.current_price_dl !== undefined) return parseFloat(item.current_price_dl);
+  return parseFloat(item.base_price_dl !== undefined ? item.base_price_dl : item.price_dl);
+}
+
+// Deja el precio mostrado del producto según la casilla Cashea
+function applyCasheaPrice(item) {
+  let base = basePriceOf(item);
+  let price = casheaActive() ? casheaPriceOf(base) : base;
+  item.price_dl = price.toFixed(2);
+  item.price_bs = (price * (parseFloat(sales.items.dolar1) || 0)).toFixed(2);
+}
+
 // Process for calculating invoice totals
 var sales = {
   items: {
@@ -297,6 +324,18 @@ var sales = {
 $(function () {
   optionsTypeSale();
 
+  // La casilla solo existe si hay un método de pago Cashea configurado
+  if (window.CASHEA_PERCENT != null) {
+    $('#cashea_prices').siblings('label').text(`Venta con Cashea (+${window.CASHEA_PERCENT} %)`);
+    $('#boxCasheaPrices').show();
+  }
+  $('#cashea_prices').on('change', function () {
+    sales.items.products.forEach(function (item) {
+      if (!item.deleted) applyCasheaPrice(item);
+    });
+    sales.list();
+  });
+
   // Delete or handle keys on table
   $(function () {
     $('#tableProducts tbody')
@@ -309,16 +348,8 @@ $(function () {
         e.preventDefault();
         let tr = tableProducts.cell($(this).closest('td, li')).index();
         let prod = sales.items.products[tr.row];
-        if ($(this).attr('rel') === 'useCurrentPrice') {
-          prod.price_dl = prod.current_price_dl;
-          prod.price_bs = prod.current_price_bs;
-          prod.price_source = 'current';
-        } else {
-          let rate = parseFloat(sales.items.dolar1) || 0;
-          prod.price_dl = prod.budget_price_dl;
-          prod.price_bs = (parseFloat(prod.budget_price_dl) * rate).toFixed(2);
-          prod.price_source = 'budget';
-        }
+        prod.price_source = $(this).attr('rel') === 'useCurrentPrice' ? 'current' : 'budget';
+        applyCasheaPrice(prod);
         sales.list();
       })
       .on('keydown', 'input[name="quantity"]', function (e) {
@@ -492,6 +523,7 @@ $(function () {
               term: textoBusqueda,
               sede: sede,
               action: 'search_products',
+              cashea: casheaActive() ? 1 : 0,
             };
           },
           processResults: function (data) {
@@ -670,6 +702,21 @@ $(function () {
       }
     }
 
+    // La casilla "Venta con Cashea" y el pago con Cashea deben ir juntos
+    let casheaPay = casheaPaymentSelected();
+    if (casheaActive() && check2 == true) {
+      alertSweetErrorProducts('Cashea solo aplica a ventas al contado');
+      return false;
+    }
+    if (casheaActive() && !casheaPay) {
+      alertSweetErrorProducts('La venta es con Cashea: seleccione Cashea como método de pago');
+      return false;
+    }
+    if (!casheaActive() && casheaPay && check1 == true) {
+      alertSweetErrorProducts('El pago es con Cashea: marque la casilla "Venta con Cashea" para aplicar el recargo a los precios');
+      return false;
+    }
+
     if (workshopRequired() && !workshopComplete()) {
       alertSweetErrorProducts('Complete el servicio de taller (vehículo y mecánico) con el botón del vehículo, junto al cliente.');
       return false;
@@ -825,6 +872,16 @@ function credit_payment() {
 
 // Muestra/exige el ID de transacción Cashea si alguno de los 3 métodos
 // seleccionados es Cashea (por id, nunca por el texto del nombre).
+// ¿Alguno de los 3 métodos de pago seleccionados es Cashea?
+function casheaPaymentSelected() {
+  let casheaId = window.CASHEA_METHOD_ID;
+  return casheaId != null && (
+    $('select[name="method_pay"]').val() == casheaId ||
+    $('select[name="method_pay1"]').val() == casheaId ||
+    $('select[name="method_pay2"]').val() == casheaId
+  );
+}
+
 function updateCasheaField() {
   let casheaId = window.CASHEA_METHOD_ID;
   let box = document.getElementById('boxCashea');

@@ -8,6 +8,10 @@ function details_vents(d) {
   html += `<span> ${escapeHtml(d.client.names)} ${escapeHtml(d.client.identity)}${escapeHtml(d.client.ci)} ${escapeHtml(d.client.contact)}</span><hr>`;
   html += `<span><b>Nº Factura:</b></span><br>`;
   html += `<span>${escapeHtml(d.invoice_number)}</span><br>`;
+  if (d.cashea_percent) {
+    html += `<span><b>Venta con Cashea:</b></span><br>`;
+    html += `<span>Los precios incluyen un recargo del ${d.cashea_percent} %</span><br>`;
+  }
   if (d.budget_number) {
     html += `<span><b>Presupuesto Nº:</b></span><br>`;
     html += `<span>${escapeHtml(d.budget_number)}</span><br>`;
@@ -38,7 +42,10 @@ function details_vents(d) {
     html += `<span> ${escapeHtml(value.prod.brand)} ${escapeHtml(value.prod.product)} (${escapeHtml(value.prod.type_product.name)})</span><br>`;
     html += `<span>Cantidad: ${value.quantity}</span><br>`;
     html += `<span>Precio: ${value.price}</span>`;
-    if (d.budget_number && value.list_price !== null && value.list_price !== undefined && parseFloat(value.list_price) !== parseFloat(value.price)) {
+    if (d.cashea_percent) html += ` <small class="text-muted">(precio Cashea)</small>`;
+    // Precio sin el recargo Cashea: es el que se compara con el precio de lista del día
+    let basePrice = d.cashea_percent ? Math.round((parseFloat(value.price) * 10000) / (100 + parseFloat(d.cashea_percent))) / 100 : parseFloat(value.price);
+    if (d.budget_number && value.list_price !== null && value.list_price !== undefined && parseFloat(value.list_price) !== basePrice) {
       html += ` <small class="text-muted">(precio del presupuesto)</small>`;
     }
     html += `<br>`;

@@ -4,7 +4,7 @@ from django.utils import timezone
 from datetime import date, datetime, timedelta
 from mf.crud.models import Eventos
 from mf.crud.models import CompanyInfo, Dolar, Vehicle
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from django.core.exceptions import ObjectDoesNotExist, ValidationError
 from django.db import DatabaseError, IntegrityError
 from django.db.models import ProtectedError
@@ -434,3 +434,15 @@ def parse_amount(value, label='El monto'):
     if not amount.is_finite() or amount <= 0:
         raise UserError('{} debe ser mayor que cero'.format(label))
     return amount
+
+
+def cashea_price(price, percent):
+    """Precio de venta con el recargo Cashea (percent en %), redondeado a 2 decimales."""
+    factor = Decimal('1') + Decimal(str(percent)) / Decimal('100')
+    return (Decimal(str(price)) * factor).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+
+
+def remove_cashea(price, percent):
+    """Inverso de cashea_price: recupera el precio sin el recargo (exacto para precios de 2 decimales)."""
+    factor = Decimal('1') + Decimal(str(percent)) / Decimal('100')
+    return (Decimal(str(price)) / factor).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
