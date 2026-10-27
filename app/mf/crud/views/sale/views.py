@@ -317,13 +317,14 @@ class SaleCreateView(LoginRequiredMixin, ValidatePermissionMixin, CreateView):
             data = {'error': error_message(e)}
         return JsonResponse(data, safe=False)
 
-    def _workshop_data(self, post, client_id):
+    def _workshop_data(self, post, client_id, product_ids):
         """
-        Si la venta incluye servicio de taller exige un vehículo del cliente y al
+        La venta incluye servicio de taller cuando alguno de sus productos es de una
+        categoría de servicio de taller. En ese caso exige un vehículo del cliente y al
         menos un mecánico activo (cargo que atiende taller). Devuelve
         (vehículo, [empleados]); (None, []) si no incluye servicio de taller.
         """
-        if post.get('includes_workshop') not in ('on', 'true', '1'):
+        if not Product.objects.filter(pk__in=product_ids, category__is_workshop_service=True).exists():
             return None, []
 
         try:
@@ -445,7 +446,8 @@ class SaleCreateView(LoginRequiredMixin, ValidatePermissionMixin, CreateView):
                 budget, budget_prices = self._budget_origin(db, requestPOST)
                 sale.budget = budget
 
-                workshop_vehicle, workshop_mechanics = self._workshop_data(requestPOST, clientId)
+                workshop_vehicle, workshop_mechanics = self._workshop_data(
+                    requestPOST, clientId, [int(i['id']) for i in sales['products']])
                 if workshop_vehicle is not None:
                     sale.includes_workshop = True
                     sale.vehicle = workshop_vehicle

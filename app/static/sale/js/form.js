@@ -140,6 +140,7 @@ var sales = {
   },
   list: function () {
     this.calculate_invoice();
+    if (typeof syncWorkshop === 'function') syncWorkshop();
     
     if (typeof getDifference === 'function') {
         getDifference();
@@ -669,7 +670,7 @@ $(function () {
       }
     }
 
-    if ($('#includes_workshop').is(':checked') && !workshopComplete()) {
+    if (workshopRequired() && !workshopComplete()) {
       alertSweetErrorProducts('Complete el servicio de taller (vehículo y mecánico) con el botón del vehículo, junto al cliente.');
       return false;
     }
@@ -850,10 +851,29 @@ function workshopComplete() {
   return !!workshop.vehicleId && workshop.mechanics.length > 0;
 }
 
+// La venta incluye servicio de taller cuando hay un producto de una categoría de servicio
+function workshopRequired() {
+  return activeProducts().some(function (p) {
+    return p.category && p.category.is_workshop_service;
+  });
+}
+
+// Habilita el botón del vehículo según los productos del carrito
+function syncWorkshop() {
+  let required = workshopRequired();
+  $('#btnWorkshop').prop('disabled', !required)
+    .toggleClass('btn-outline-secondary', !required)
+    .toggleClass('btn-outline-info', required);
+  if (!required) {
+    workshop = { vehicleId: '', vehicleText: '', mechanics: [] };
+  }
+  renderWorkshopSummary();
+}
+
 function renderWorkshopSummary() {
   let summary = $('#workshopSummary');
   let hidden = $('#workshopHidden').empty();
-  if (!$('#includes_workshop').is(':checked')) {
+  if (!workshopRequired()) {
     summary.hide().text('');
     return;
   }
@@ -869,7 +889,7 @@ function renderWorkshopSummary() {
   } else {
     summary
       .removeClass('text-success').addClass('text-danger')
-      .text('Falta completar el servicio de taller (vehículo y mecánico): use el botón del vehículo.')
+      .text('La venta incluye servicio de taller: seleccione el vehículo y el mecánico con el botón del vehículo, junto al cliente.')
       .show();
   }
 }
@@ -914,16 +934,6 @@ function vehicleParams(action) {
 }
 
 $(function () {
-  $('#includes_workshop').on('change', function () {
-    $('#btnWorkshop').prop('disabled', !this.checked)
-      .toggleClass('btn-outline-secondary', !this.checked)
-      .toggleClass('btn-outline-info', this.checked);
-    if (!this.checked) {
-      workshop = { vehicleId: '', vehicleText: '', mechanics: [] };
-    }
-    renderWorkshopSummary();
-  });
-
   $('#btnWorkshop').on('click', function () {
     if (!$('select[name="searchClient"]').val()) {
       alertSweetErrorProducts('Seleccione primero el cliente');
