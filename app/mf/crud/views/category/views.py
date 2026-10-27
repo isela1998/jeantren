@@ -9,7 +9,7 @@ from django.db import transaction
 from django.contrib.auth.mixins import LoginRequiredMixin
 from mf.crud.mixins import IsSuperuserMixin, ValidatePermissionMixin
 
-from mf.crud.models import Category, Dolar
+from mf.crud.models import Category, Dolar, Product
 from mf.crud.forms import CategoryForm
 from mf.crud.functions import *
 
@@ -45,6 +45,9 @@ class CategoryListView(LoginRequiredMixin, ValidatePermissionMixin, TemplateView
                 ctg.name = request.POST['name']
                 ctg.is_workshop_service = request.POST.get('is_workshop_service') == 'on'
                 ctg.save()
+                if ctg.is_workshop_service:
+                    # Los servicios de taller no usan inventario: sus productos quedan en cantidad 0
+                    Product.objects.using(db).filter(category=ctg).update(quantity=0)
             elif action == 'delete':
                 with transaction.atomic():
                     Category.objects.using('default').get(pk=request.POST['id']).delete()
@@ -52,7 +55,7 @@ class CategoryListView(LoginRequiredMixin, ValidatePermissionMixin, TemplateView
                 data['error'] = 'Ha ocurrido un error'
         except Exception as e:
             log_error(logger, e, '[%s] error en acción=%s usuario=%s', __name__, request.POST.get('action'), request.user)
-            data['error'] = error_message(e)
+            data = {'error': error_message(e)}
         return JsonResponse(data, safe=False)
 
     def get_context_data(self, **kwargs):

@@ -13,7 +13,7 @@ from decimal import Decimal
 from mf.crud.mixins import IsSuperuserMixin, ValidatePermissionMixin
 from django.contrib.auth.mixins import LoginRequiredMixin
 
-from mf.crud.models import Product, Sale, Credit, DetCredit, Budget, DetSale, DetBudget, Client, Method_pay, Dolar, CashMovement, CuentaPorCobrarCashea, Employee, SaleMechanic, Vehicle
+from mf.crud.models import Category, Product, Sale, Credit, DetCredit, Budget, DetSale, DetBudget, Client, Method_pay, Dolar, CashMovement, CuentaPorCobrarCashea, Employee, SaleMechanic, Vehicle
 from mf.crud.forms import SaleForm, ClientForm, MethodPayForm, ProductForm, CashMovementForm, VehicleForm
 from mf.crud.functions import *
 from django.db.models import Case, F, IntegerField, Prefetch, Q, Sum, Value, When
@@ -91,7 +91,10 @@ class SaleListView(LoginRequiredMixin, ValidatePermissionMixin, ListView):
                             'Contacte a un administrador si de verdad necesita revertirla.'
                         )
 
-                    for i in DetSale.objects.using(db).filter(sale_id=sale.id):
+                    for i in DetSale.objects.using(db).filter(sale_id=sale.id).select_related('prod__category'):
+                        # Los servicios de taller no usan inventario: no hay stock que devolver
+                        if i.is_service or i.prod.category.is_workshop_service:
+                            continue
                         Product.objects.using(db).filter(pk=i.prod_id).update(
                             quantity=F('quantity') + i.quantity
                         )
@@ -117,7 +120,7 @@ class SaleListView(LoginRequiredMixin, ValidatePermissionMixin, ListView):
                 data['error'] = 'Ha ocurrido un error'
         except Exception as e:
             log_error(logger, e, '[%s] error en acción=%s usuario=%s', __name__, request.POST.get('action'), request.user)
-            data['error'] = error_message(e)
+            data = {'error': error_message(e)}
         return JsonResponse(data, safe=False)
 
     def get_context_data(self, **kwargs):
@@ -162,7 +165,7 @@ class SaleCreateView(LoginRequiredMixin, ValidatePermissionMixin, CreateView):
                 # marca, categoría o tipo, sin importar el orden en que se escriban.
                 products = (Product.objects.using(db)
                             .select_related('category', 'type_product')
-                            .exclude(quantity__lte=0).exclude(status=0))
+                            .filter(Q(quantity__gt=0) | Q(category__is_workshop_service=True)).exclude(status=0))
                 for word in term.split()[:8]:
                     products = products.filter(
                         Q(code__icontains=word) | Q(product__icontains=word) | Q(brand__icontains=word)
@@ -289,6 +292,10 @@ class SaleCreateView(LoginRequiredMixin, ValidatePermissionMixin, CreateView):
                     if quantity < 0:
                         raise UserError('La cantidad no puede ser negativa')
                     
+                    # Los servicios de taller no usan inventario: su cantidad siempre es 0
+                    if Category.objects.filter(pk=request.POST['category'], is_workshop_service=True).exists():
+                        quantity = 0
+
                     with transaction.atomic():
                         p = Product()
                         p.category_id = request.POST['category']
@@ -307,7 +314,7 @@ class SaleCreateView(LoginRequiredMixin, ValidatePermissionMixin, CreateView):
             else:
                 data['error'] = 'No ha ingresado a ninguna opción'
         except Exception as e:
-            data['error'] = error_message(e)
+            data = {'error': error_message(e)}
         return JsonResponse(data, safe=False)
 
     def _workshop_data(self, post, client_id):
@@ -506,15 +513,20 @@ class SaleCreateView(LoginRequiredMixin, ValidatePermissionMixin, CreateView):
                     if cantidad_vendida <= 0:
                         raise UserError(f"Se detectó una cantidad inválida ({cantidad_vendida}) para el producto '{pw.category.name} - {pw.product} ({pw.type_product.name})'. Por favor, verifique e intente de nuevo.")
 
-                    stock_actual = Decimal(str(pw.quantity))
+                    # Los servicios de taller no usan inventario: no se valida ni se descuenta stock
+                    if pw.category.is_workshop_service:
+                        stock_actual = None
+                    else:
+                        stock_actual = Decimal(str(pw.quantity))
 
-                    if stock_actual < cantidad_vendida:
+                    if stock_actual is not None and stock_actual < cantidad_vendida:
                         stock_formateado = int(stock_actual) if stock_actual % 1 == 0 else float(stock_actual)
                         cant_formateada = int(cantidad_vendida) if cantidad_vendida % 1 == 0 else float(cantidad_vendida)        
                         raise UserError(f"Stock insuficiente para '{pw.category.name} - {pw.product} ({pw.type_product.name})'. Disponible: {stock_formateado}, Solicitado: {cant_formateada}")
                     
-                    pw.quantity = stock_actual - cantidad_vendida
-                    pw.save(using=db)
+                    if stock_actual is not None:
+                        pw.quantity = stock_actual - cantidad_vendida
+                        pw.save(using=db)
 
                     det = DetSale()
                     det.sale_id = sale.id

@@ -70,7 +70,7 @@ class CashMovementView(LoginRequiredMixin, ValidatePermissionMixin, ListView):
                 data['error'] = 'Ha ocurrido un error'
         except Exception as e:
             log_error(logger, e, '[%s] error en acción=%s usuario=%s', __name__, request.POST.get('action'), request.user)
-            data['error'] = error_message(e)
+            data = {'error': error_message(e)}
         return JsonResponse(data, safe=False)
     
     def get_context_data(self, **kwargs):

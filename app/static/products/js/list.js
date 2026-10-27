@@ -64,6 +64,8 @@ function getData(low, minValue) {
         class: 'text-center',
         orderable: false,
         render: function (data, type, row) {
+          // Los servicios de taller no usan inventario: la cantidad no aplica
+          if (row.category.is_workshop_service) return '-';
           let quantity = `<span class="${row.css}" style="width: 30px;">${data}</span`;
           return quantity;
         },
@@ -81,8 +83,10 @@ function getData(low, minValue) {
         render: function (data, type, row) {
           let buttons =
             '<a href="#" rel="edit" data-title="Editar datos" type="button" class="btn btn-warning btn-smp btn-flat"><i class="fas text-dark fa-edit"></i></a> ';
-          buttons +=
-            '<a href="#" rel="increase" data-title="Incrementar" type="button" class="btn btn-info btn-smp btn-flat"><i class="fas text-dark fa-plus"></i></a> ';
+          if (!row.category.is_workshop_service) {
+            buttons +=
+              '<a href="#" rel="increase" data-title="Incrementar" type="button" class="btn btn-info btn-smp btn-flat"><i class="fas text-dark fa-plus"></i></a> ';
+          }
           buttons +=
             '<a href="#" rel="delete" data-title="Eliminar" type="button" class="btn btn-danger btn-smp btn-flat"><i class="fas text-dark fa-trash-alt"></i></a> ';
           return buttons;

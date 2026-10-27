@@ -37,13 +37,15 @@ class GainMaginListView(LoginRequiredMixin, ValidatePermissionMixin, TemplateVie
             action = request.POST['action']
             if action == 'searchdata':
                 data = []
-                for i in Product.objects.select_related('category', 'type_product').exclude(cost__lte=0.00).exclude(status=0):
+                # Los servicios de taller no usan inventario: no entran en el margen de ganancias
+                for i in (Product.objects.select_related('category', 'type_product').exclude(cost__lte=0.00)
+                          .exclude(status=0).exclude(category__is_workshop_service=True)):
                     item = i.toJSON()
                     item['gainU'] = float(item['price_dl']) - float(item['cost'])
                     item['gain'] = (float(item['price_dl']) - float(item['cost'])) * float(item['quantity'])
                     if(i.quantity < 5):
                         css = 'badge badge-danger fill-available pointer-1'
-                    elif(i.quantity > 5):
+                    else:
                         css = 'badge badge-success fill-available pointer-1'
                     item['css'] = css
                     data.append(item)
@@ -51,7 +53,7 @@ class GainMaginListView(LoginRequiredMixin, ValidatePermissionMixin, TemplateVie
                 data['error'] = "Ha ocurrido un error"
         except Exception as e:
             log_error(logger, e, '[%s] error en acción=%s usuario=%s', __name__, request.POST.get('action'), request.user)
-            data['error'] = error_message(e)
+            data = {'error': error_message(e)}
         return JsonResponse(data, safe=False)
 
     def get_context_data(self, **kwargs):

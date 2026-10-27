@@ -20,3 +20,4 @@ Cada fase se desarrolla en una rama nueva desde `master`, se prueba en local y, 
 4. **Presupuesto → factura** (botón "Facturar / Editar": carga el presupuesto tal como se dio, avisa si cambió un precio y permite actualizarlo; productos eliminados deshabilitados; queda facturado y bloqueado hasta anular la factura). — *fusionada*
 5. **Reportes** (ventas por período con filtro de taller y pago a mecánicos; categoría "Es servicio de taller" y marca de servicio por línea de factura). — *fusionada*
 6. **Mejoras finales** (PDF de factura/presupuesto compactos; indicador y filtro de taller y reportes en el listado de ventas; campana de créditos por cobrar; inventario conserva la página; presupuestos con filtro de fechas y "Mostrar todo"). — *en pruebas*
+7. **Servicios sin inventario** (los productos de categorías de servicio no usan stock: se facturan sin límite, su cantidad es siempre 0 y no entran en ganancias, inventario ni stock bajo). — *en pruebas*
