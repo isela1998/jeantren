@@ -90,8 +90,19 @@ class SalesPeriodPdfView(BasePdfReport):
 
     def build_context(self, request, start, end):
         workshop = request.GET.get('workshop', 'all')
-        sales = (Sale.objects.filter(datejoined__gte=start, datejoined__lte=end).exclude(status=2)
+        # Tipo de venta: por defecto contado y crédito (sin anuladas); también solo contado, solo crédito o anuladas
+        sale_type = request.GET.get('sale_type', 'all')
+        sales = (Sale.objects.filter(datejoined__gte=start, datejoined__lte=end)
                  .select_related('client').prefetch_related('detsale_set').order_by('datejoined', 'id'))
+        if sale_type == 'cash':
+            sales = sales.filter(status=0)
+        elif sale_type == 'credit':
+            sales = sales.filter(status=1)
+        elif sale_type == 'cancelled':
+            sales = sales.filter(status=2)
+        else:
+            sale_type = 'all'
+            sales = sales.exclude(status=2)
         if workshop == 'yes':
             sales = sales.filter(includes_workshop=True)
         elif workshop == 'no':
@@ -114,7 +125,7 @@ class SalesPeriodPdfView(BasePdfReport):
                 g[key] += value
                 totals[key] += value
         return {
-            'rows': rows, 'totals': totals, 'count': len(rows), 'workshop': workshop,
+            'rows': rows, 'totals': totals, 'count': len(rows), 'workshop': workshop, 'sale_type': sale_type,
             'with_workshop': groups[True], 'without_workshop': groups[False],
         }
 

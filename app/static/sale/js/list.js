@@ -89,6 +89,7 @@ function getData(start, end) {
         start: start,
         end: end,
         workshop: $('#filter-workshop').val(),
+        sale_type: $('#filter-type').val(),
       },
       dataSrc: '',
     },
@@ -195,7 +196,7 @@ $(function () {
   // Reporte de ventas por período, según el filtro de taller del listado
   $('.btn-report-sales').on('click', function (e) {
     e.preventDefault();
-    window.open(`/panel/reportes/ventas/pdf/?${period()}&workshop=${$('#filter-workshop').val()}`, '_blank');
+    window.open(`/panel/reportes/ventas/pdf/?${period()}&workshop=${$('#filter-workshop').val()}&sale_type=${$('#filter-type').val()}`, '_blank');
   });
 
   // Cierre de caja (reporte por método de pago, como antes)
@@ -246,7 +247,7 @@ $(function () {
     locale: 'es',
   });
 
-  $('#input-date, #input-date-2, #filter-workshop').on('change', function () {
+  $('#input-date, #input-date-2, #filter-workshop, #filter-type').on('change', function () {
     let start = $('input[name="input-date"]').val();
     let end = $('input[name="input-date-2"]').val();
     getData(start, end);

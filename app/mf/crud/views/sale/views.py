@@ -55,6 +55,14 @@ class SaleListView(LoginRequiredMixin, ValidatePermissionMixin, ListView):
                     Prefetch('detsale_set', queryset=DetSale.objects.select_related('prod__category', 'prod__type_product')),
                     'sale_mechanics__employee',
                 )
+                # Tipo de venta: contado (pagada), crédito o anulada; combinable con las demás opciones
+                sale_type = request.POST.get('sale_type', 'all')
+                if sale_type == 'cash':
+                    sales_qs = sales_qs.filter(status=0)
+                elif sale_type == 'credit':
+                    sales_qs = sales_qs.filter(status=1)
+                elif sale_type == 'cancelled':
+                    sales_qs = sales_qs.filter(status=2)
                 workshop = request.POST.get('workshop', 'all')
                 if workshop == 'yes':
                     sales_qs = sales_qs.filter(includes_workshop=True)

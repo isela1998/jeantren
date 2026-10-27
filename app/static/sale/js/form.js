@@ -879,7 +879,7 @@ function renderWorkshopSummary() {
   }
   if (workshopComplete()) {
     summary
-      .removeClass('text-danger').addClass('text-success')
+      .removeClass('text-danger').addClass('text-success').css('color', '')
       .text('Vehículo: ' + workshop.vehicleText + ' · Mecánico(s): ' + workshop.mechanics.map((m) => m.name).join(', '))
       .show();
     hidden.append($('<input type="hidden" name="workshop_vehicle">').val(workshop.vehicleId));
@@ -888,7 +888,7 @@ function renderWorkshopSummary() {
     });
   } else {
     summary
-      .removeClass('text-success').addClass('text-danger')
+      .removeClass('text-success text-danger').css('color', '#d9730d')
       .text('La venta incluye servicio de taller: seleccione el vehículo y el mecánico con el botón del vehículo, junto al cliente.')
       .show();
   }

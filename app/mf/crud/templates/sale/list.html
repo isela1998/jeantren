@@ -11,6 +11,12 @@
 
 {% block grow1 %}
 <div class="d-flex flex-nowrap">
+    <select id="filter-type" class="form-control mr-2" style="min-width: 130px;">
+        <option value="all" selected>Todas</option>
+        <option value="cash">Contado</option>
+        <option value="credit">Crédito</option>
+        <option value="cancelled">Anuladas</option>
+    </select>
     <select id="filter-workshop" class="form-control mr-2" style="min-width: 150px;">
         <option value="all">Todas</option>
         <option value="yes">Con taller</option>
@@ -39,10 +45,10 @@
 {% endblock %}
 
 {% block buttons_list %}
-<a href="#" class="btn btn-outline-info btn-report-sales">
-    <i class="fas fa-file-alt"></i> <span> Reporte de ventas</span></a>
 <a href="#" class="btn btn-outline-info btn-report-cash">
     <i class="fas fa-cash-register"></i> <span> Cierre de caja</span></a>
+<a href="#" class="btn btn-outline-info btn-report-sales">
+    <i class="fas fa-file-alt"></i> <span> Reporte de ventas</span></a>
 {% if request.user.is_superuser %}
 <a href="#" class="btn btn-outline-info btn-report-mechanics">
     <i class="fas fa-wrench"></i> <span> Pago a mecánicos</span></a>
