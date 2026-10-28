@@ -280,6 +280,7 @@ class Method_pay(models.Model):
     name = models.CharField(max_length=150, verbose_name='Método de Pago', unique=True)
     type_symbol = models.CharField(max_length=3, choices=SYMBOL_CHOICES, default='$', verbose_name="Moneda")
     es_cashea = models.BooleanField(default=False, verbose_name='Es Cashea')
+    cashea_surcharge_percent = models.DecimalField(default=6, max_digits=5, decimal_places=2, verbose_name='Recargo Cashea (%)')
 
     def __str__(self):
         return self.name
@@ -327,6 +328,7 @@ class Sale(models.Model):
     includes_workshop = models.BooleanField(default=False, verbose_name='Incluye servicio de taller')
     vehicle = models.ForeignKey(Vehicle, on_delete=models.PROTECT, null=True, blank=True, related_name='sales', verbose_name='Vehículo')
     budget = models.ForeignKey('Budget', on_delete=models.SET_NULL, null=True, blank=True, related_name='sales', verbose_name='Presupuesto de origen')
+    cashea_percent = models.DecimalField(null=True, blank=True, max_digits=5, decimal_places=2, verbose_name='Recargo Cashea aplicado a los precios (%)')
 
     def __str__(self):
         return '{}.{}'.format(self.client.names, self.client.ci)
@@ -350,6 +352,7 @@ class Sale(models.Model):
         item['cancelled_at'] = timezone.localtime(self.cancelled_at).strftime('%d/%m/%Y %I:%M %p') if self.cancelled_at else ''
         item['vehicle'] = self.vehicle.toJSON() if self.vehicle_id else None
         item['budget_number'] = self.budget.budget_number if self.budget_id else None
+        item['cashea_percent'] = format(self.cashea_percent, '.2f') if self.cashea_percent is not None else None
         item['mechanics'] = [
             {'names': m.employee.names, 'pay_percentage': format(m.pay_percentage, '.2f')}
             for m in self.sale_mechanics.all()
@@ -577,6 +580,7 @@ class Budget(models.Model):
     type_sale = models.CharField(max_length=25, verbose_name='Presupuesto')
     description = models.CharField(max_length=250, verbose_name='Nota')
     rate = models.DecimalField(default=0.00, max_digits=30, decimal_places=2)
+    cashea_percent = models.DecimalField(null=True, blank=True, max_digits=5, decimal_places=2, verbose_name='Recargo Cashea incluido en los precios (%)')
 
     def __str__(self):
         return self.budget_number

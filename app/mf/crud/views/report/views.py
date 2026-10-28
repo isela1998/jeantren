@@ -33,8 +33,22 @@ def parse_period(request):
 
 
 def service_base(sale):
-    """Monto de las líneas de la venta marcadas como servicio de taller (a precio facturado)."""
+    """Monto de las líneas de la venta marcadas como servicio de taller, a precio facturado."""
     return sum((d.total for d in sale.detsale_set.all() if d.is_service), Decimal('0'))
+
+
+def service_pay_base(sale):
+    """Base del pago a mecánicos: las líneas de servicio a precio normal. En las ventas con Cashea se
+    descuenta el recargo, para que no cambie lo que le corresponde al mecánico."""
+    total = Decimal('0')
+    for d in sale.detsale_set.all():
+        if not d.is_service:
+            continue
+        if sale.cashea_percent is not None:
+            total += remove_cashea(d.price, sale.cashea_percent) * d.quantity
+        else:
+            total += d.total
+    return total
 
 
 class ReportsView(LoginRequiredMixin, ValidatePermissionMixin, TemplateView):
@@ -157,7 +171,7 @@ class MechanicPayPdfView(BasePdfReport):
         by_mechanic = {}
         flat = []
         for link in links:
-            base = service_base(link.sale)
+            base = service_pay_base(link.sale)
             # Facturas de taller sin ningún producto de servicio no generan pago: no se listan
             if base == 0:
                 continue

@@ -183,8 +183,16 @@ class SaleCreateView(LoginRequiredMixin, ValidatePermissionMixin, CreateView):
                 products = products.annotate(
                     exact_code=Case(When(code__iexact=term, then=Value(0)), default=Value(1), output_field=IntegerField())
                 ).order_by('exact_code', 'id')[:20]
+                # Venta con Cashea: el precio mostrado lleva el recargo configurado en el método Cashea
+                cashea_pct = self._cashea_percent() if request.POST.get('cashea') == '1' else None
+                rate = Dolar.objects.using(db).filter(pk=1).first()
                 for i in products:
                     item = i.toJSON()
+                    item['base_price_dl'] = item['price_dl']
+                    if cashea_pct is not None:
+                        shown = cashea_price(i.price_dl, cashea_pct)
+                        item['price_dl'] = format(shown, '.2f')
+                        item['price_bs'] = format((shown * Decimal(str(rate.dolar if rate else 0))).quantize(Decimal('0.01')), '.2f')
                     item['text'] = ('||' + i.code + '|| - ' + i.brand + ' ' + i.product
                                     + ' (' + i.type_product.name + ')'
                                     + (' (Gar. {}d)'.format(i.warranty_days) if i.warranty_days > 0 else '')
@@ -404,15 +412,32 @@ class SaleCreateView(LoginRequiredMixin, ValidatePermissionMixin, CreateView):
         clientId = int(requestPOST['searchClient'])
         sales = json.loads(requestPOST['sales'])
 
+        # Venta con Cashea: los precios llevan el recargo configurado en el método Cashea
+        cashea_pct = None
+        if requestPOST.get('cashea_sale') in ('on', 'true', '1'):
+            cashea_pct = self._cashea_percent()
+            if cashea_pct is None:
+                raise UserError('No hay un método de pago Cashea configurado.')
+
         saveCreditDetail = False
         
         try:
             with transaction.atomic(using=db):
                 sale = Sale()
                 dateHour = timezone.localtime(timezone.now())
-                
+
+                budget, budget_prices = self._budget_origin(db, requestPOST)
+                sale.budget = budget
+                sale.cashea_percent = cashea_pct
+
                 discount = Decimal(str(sales['discount']))
-                subtotal = Decimal(str(sales['total'])) + discount
+                if cashea_pct is not None:
+                    # Los precios con recargo los calcula el servidor: el total sale de las líneas
+                    products = {p.pk: p for p in Product.objects.using(db).filter(pk__in=[int(i['id']) for i in sales['products']])}
+                    subtotal = sum((self._unit_price(products[int(i['id'])], i, budget_prices, cashea_pct) * Decimal(str(i['quantity']))
+                                    for i in sales['products']), Decimal('0'))
+                else:
+                    subtotal = Decimal(str(sales['total'])) + discount
                 total = subtotal - discount
                 
                 sale.user = requestUser.username
@@ -451,9 +476,6 @@ class SaleCreateView(LoginRequiredMixin, ValidatePermissionMixin, CreateView):
                     sale.exchange2 = Decimal('0.00')
                     sale.status = 1
 
-                budget, budget_prices = self._budget_origin(db, requestPOST)
-                sale.budget = budget
-
                 workshop_vehicle, workshop_mechanics = self._workshop_data(
                     requestPOST, clientId, [int(i['id']) for i in sales['products']])
                 if workshop_vehicle is not None:
@@ -468,6 +490,11 @@ class SaleCreateView(LoginRequiredMixin, ValidatePermissionMixin, CreateView):
                         (sale.received, sale.received1, sale.received2),
                         dl,
                     )
+                # La casilla "Venta con Cashea" y el pago con Cashea deben ir juntos
+                if cashea_pct is not None and cashea_transaction_id is None:
+                    raise UserError('Una venta con Cashea debe tener Cashea como método de pago (y solo aplica a ventas al contado).')
+                if cashea_pct is None and cashea_transaction_id is not None:
+                    raise UserError('El pago es con Cashea: marque la casilla "Venta con Cashea" para aplicar el recargo a los precios.')
 
                 sale.save(using=db)
 
@@ -542,10 +569,8 @@ class SaleCreateView(LoginRequiredMixin, ValidatePermissionMixin, CreateView):
                     det.sale_id = sale.id
                     det.prod_id = i['id']
                     det.quantity = cantidad_vendida
-                    # Precio del presupuesto solo si el vendedor decidió mantenerlo
-                    price = Decimal(str(pw.price_dl))
-                    if i.get('price_source') == 'budget' and pw.pk in budget_prices:
-                        price = budget_prices[pw.pk]
+                    # Precio del presupuesto solo si el vendedor decidió mantenerlo (y recargo si es con Cashea)
+                    price = self._unit_price(pw, i, budget_prices, cashea_pct)
                     det.price = price
                     det.list_price = Decimal(str(pw.price_dl))
                     det.is_service = pw.category.is_workshop_service
@@ -587,6 +612,8 @@ class SaleCreateView(LoginRequiredMixin, ValidatePermissionMixin, CreateView):
                 budget.user = user.username
                 budget.datejoined = date.today().strftime('%Y-%m-%d')
                 budget.budget_number = self.get_lastet_budget()
+            # Con la casilla "Venta con Cashea" los precios del presupuesto ya llevan el recargo
+            budget.cashea_percent = self._cashea_percent() if post.get('cashea_sale') in ('on', 'true', '1') else None
             budget.client_id = int(post['searchClient'])
             budget.subtotal = float(post['quantity_dolars']) + float(sales['discount'])
             budget.discount = float(sales['discount'])
@@ -606,6 +633,23 @@ class SaleCreateView(LoginRequiredMixin, ValidatePermissionMixin, CreateView):
                 det.save(using=db)
         return budget.id
 
+    @staticmethod
+    def _cashea_percent():
+        """Recargo (%) del método Cashea, o None si no hay un método Cashea configurado."""
+        method = Method_pay.objects.filter(es_cashea=True).first()
+        return method.cashea_surcharge_percent if method else None
+
+    @staticmethod
+    def _unit_price(pw, item, budget_prices, cashea_pct):
+        """Precio de venta de una línea: el del presupuesto si el vendedor decidió mantenerlo, si no el
+        actual del producto; con el recargo Cashea cuando la venta es con Cashea."""
+        price = Decimal(str(pw.price_dl))
+        if item.get('price_source') == 'budget' and pw.pk in budget_prices:
+            price = budget_prices[pw.pk]
+        if cashea_pct is not None:
+            price = cashea_price(price, cashea_pct)
+        return price
+
     def _budget_origin(self, db, post):
         """Presupuesto del que viene la venta (opcional): debe existir y no estar ya facturado.
         Devuelve (presupuesto, {producto_id: precio del presupuesto})."""
@@ -622,7 +666,9 @@ class SaleCreateView(LoginRequiredMixin, ValidatePermissionMixin, CreateView):
             raise UserError('El presupuesto {} ya fue facturado (factura {}).'.format(budget.budget_number, invoiced.invoice_number))
         prices = {}
         for d in budget.detbudget_set.all():
-            prices.setdefault(d.prod_id, d.price)
+            # Un presupuesto hecho con Cashea guarda precios con recargo: se parte del precio sin recargo
+            base = remove_cashea(d.price, budget.cashea_percent) if budget.cashea_percent is not None else d.price
+            prices.setdefault(d.prod_id, base)
         return budget, prices
 
     def get_methods_pay(self):
@@ -670,6 +716,9 @@ class SaleCreateView(LoginRequiredMixin, ValidatePermissionMixin, CreateView):
         context['det'] = json.dumps(det).replace('<', '\\u003c')
         context['cli'] = cli
         context['budget'] = budget
+        context['budget_cashea'] = bool(budget is not None and budget.cashea_percent is not None)
+        percent = self._cashea_percent()
+        context['cashea_percent'] = json.dumps(float(percent) if percent is not None else None)
         context['data'] = getCompanyData()
         context['today'] = date.today()
         context['events'] = get_events_today()
@@ -714,7 +763,9 @@ class SaleCreateView(LoginRequiredMixin, ValidatePermissionMixin, CreateView):
             item['current_price_bs'] = item['price_bs']
             item['text'] = ('||' + prod.code + '|| - ' + prod.brand + ' ' + prod.product
                             + ' (' + prod.type_product.name + ')')
-            item['budget_price_dl'] = format(d.price, '.2f')
+            # Presupuesto hecho con Cashea: el precio guardado lleva el recargo; el precio base es sin recargo
+            base_price = remove_cashea(d.price, budget.cashea_percent) if budget.cashea_percent is not None else d.price
+            item['budget_price_dl'] = format(base_price, '.2f')
             item['price_dl'] = format(d.price, '.2f')
             item['price_bs'] = format(d.price * rate, '.2f')
             item['price_source'] = 'budget'

@@ -59,6 +59,11 @@
                             {{ form.es_cashea }}
                             <label class="form-check-label" for="id_es_cashea">{{ form.es_cashea.label }} (compra ahora, paga después)</label>
                         </div>
+                        <div class="form-group mt-2" id="boxCasheaPercent" style="display: none;">
+                            <label for="id_cashea_surcharge_percent">Recargo a los precios en ventas con Cashea (%):</label>
+                            <input type="number" class="form-control" name="cashea_surcharge_percent"
+                                id="id_cashea_surcharge_percent" min="0" max="100" step="0.01" value="6">
+                        </div>
                     </div>
                 </div>
                 <div class="modal-footer">

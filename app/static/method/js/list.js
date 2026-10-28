@@ -65,6 +65,9 @@ $(function () {
 
   getData();
 
+  // El recargo solo aplica al método marcado como Cashea
+  $('input[name="es_cashea"]').on('change', toggleCasheaPercent);
+
   $('.btnAddType').on('click', function () {
     $('input[name="sede"]').val(sede);
     $('input[name="action"]').val('add');
@@ -76,6 +79,7 @@ $(function () {
     document.getElementById('btn_submit').innerHTML =
       '<i class="fas fa-save"></i> Guardar';
     $('form')[0].reset();
+    toggleCasheaPercent();
     $('#modalMethod').modal('show');
   });
 
@@ -96,6 +100,8 @@ $(function () {
       $('input[name="name"]').val(data.name);
       $('select[name="type_symbol"]').val(data.type_symbol);
       $('input[name="es_cashea"]').prop('checked', data.es_cashea);
+      $('input[name="cashea_surcharge_percent"]').val(data.cashea_surcharge_percent);
+      toggleCasheaPercent();
       $('#modalMethod').modal('show');
     })
     .on('click', 'a[rel="delete"]', function () {
@@ -128,3 +134,7 @@ $(function () {
     });
   });
 });
+
+function toggleCasheaPercent() {
+  $('#boxCasheaPercent').toggle($('input[name="es_cashea"]').is(':checked'));
+}
