@@ -60,12 +60,13 @@
         <tr>
             <td class="box" style="width: 50%;">
                 <span class="lbl">Observaciones:</span><br><br>
+                <span class="lbl">Moneda:</span> <span class="val">$ (Tasa BCV)</span>
                 {% block payment_detail %}{% endblock %}
             </td>
             <td class="box" style="width: 50%;">
-                <span class="lbl">Sub-Total (USD):</span> <span class="val">{{ document.subtotal|floatformat:"2" }}</span><br>
-                <span class="lbl">Descuento (USD):</span> <span class="val">{{ document.discount|floatformat:"2" }}</span><br>
-                <span style="font-size: 13px; font-weight: 600;">TOTAL (USD): {{ document.total|floatformat:"2" }}</span>
+                <span class="lbl">Sub-Total:</span> <span class="val">{{ document.subtotal|floatformat:"2" }}</span><br>
+                <span class="lbl">Descuento:</span> <span class="val">{{ document.discount|floatformat:"2" }}</span><br>
+                <span style="font-size: 12px; font-weight: 600;">TOTAL: {{ document.total|floatformat:"2" }}</span>
             </td>
         </tr>
     </table>

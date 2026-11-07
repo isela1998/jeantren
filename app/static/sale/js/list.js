@@ -298,9 +298,11 @@ $(function () {
         content: isCashea
           ? '<p><b>Está a punto de anular una venta asociada a Cashea.</b></p>' +
             '<p>Se anulará la factura y también su cuenta por cobrar a Cashea. ¿Desea continuar? Indique el motivo:</p>' +
-            '<input type="text" class="form-control cancel-reason" maxlength="255" autocomplete="off">'
+            '<input type="text" class="form-control cancel-reason" maxlength="255" autocomplete="off">' +
+            '<small class="text-danger cancel-reason-error" style="display: none;"></small>'
           : '<p>Se ANULARÁ la factura. Indique el motivo:</p>' +
-            '<input type="text" class="form-control cancel-reason" maxlength="255" autocomplete="off">',
+            '<input type="text" class="form-control cancel-reason" maxlength="255" autocomplete="off">' +
+            '<small class="text-danger cancel-reason-error" style="display: none;"></small>',
         columnClass: 'small',
         typeAnimated: true,
         buttons: {
@@ -316,7 +318,9 @@ $(function () {
             action: function () {
               let reason = this.$content.find('.cancel-reason').val().trim();
               if (!reason) {
-                message_error('Debe indicar el motivo de la anulación');
+                // El aviso va dentro del diálogo: un mensaje aparte quedaría detrás del modal
+                this.$content.find('.cancel-reason-error').text('Debe indicar el motivo de la anulación').show();
+                this.$content.find('.cancel-reason').addClass('is-invalid').focus();
                 return false;
               }
               parameters.append('reason', reason);
