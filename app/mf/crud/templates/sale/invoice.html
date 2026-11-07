@@ -2,7 +2,7 @@
 {% block doc_title %}NOTA DE ENTREGA{% endblock %}
 {% block client_id %}{{ client.identity|upper }}{{ client.ci|upper }}{% endblock %}
 {% block number_box %}
-    <span style="font-size: 13px; font-weight: 600;">NOTA DE ENTREGA Nº {{ document.invoice_number }}</span><br>
+    <span class="lbl">NOTA DE ENTREGA Nº {{ document.invoice_number }}</span><br>
     <span class="lbl">Fecha:</span> <span class="val">{{ document.datejoined|date:"d/m/Y" }}</span>
 {% endblock %}
 {% block table_head %}
@@ -26,3 +26,8 @@
 {% block legend %}
     <b>ESTA NOTA DE ENTREGA VA SIN TACHADURA, NI ENMENDADURA</b> &nbsp;·&nbsp; SIN DERECHO A CRÉDITO FISCAL
 {% endblock %}
+{% block payment_detail %}{% if payments %}
+    <br><span class="lbl">Forma de pago:</span><br>
+    {% for p in payments %}<span class="val">{{ p.name }} ({{ p.symbol }}): {{ p.amount|floatformat:2 }}</span><br>
+    {% endfor %}
+{% endif %}{% endblock %}

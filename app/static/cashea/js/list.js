@@ -114,7 +114,10 @@ function recalcularConciliacion() {
 function openConciliarModal() {
   $('#formConciliar')[0].reset();
   $('input[name="confirm_exceso"]').val('0');
-  $('#groupTasa').hide();
+  // Por defecto se recibe en bolívares, con la tasa vigente del sistema (editable)
+  $('#moneda').val('Bs');
+  $('#groupTasa').show();
+  $('#tasa_cambio').val(window.DOLLAR_RATE ? parseFloat(window.DOLLAR_RATE).toFixed(2) : '');
 
   $.ajax({
     url: window.location.pathname,

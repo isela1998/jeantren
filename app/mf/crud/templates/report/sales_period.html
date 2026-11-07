@@ -87,13 +87,14 @@
         <thead>
             <tr>
                 <th style="font-size: 11px; width: 9%;">Fecha</th>
-                <th style="font-size: 11px; width: 10%;">Factura</th>
-                <th style="font-size: 11px; width: 24%;">Cliente</th>
+                <th style="font-size: 11px; width: 9%;">Factura</th>
+                <th style="font-size: 11px; width: 20%;">Cliente</th>
                 <th style="font-size: 11px; width: 8%;">Pago</th>
-                <th style="font-size: 11px; width: 7%;">Taller</th>
+                <th style="font-size: 11px; width: 6%;">Taller</th>
+                <th style="font-size: 11px; width: 7%;">Cashea</th>
                 <th style="font-size: 11px; width: 11%; text-align: right;">Servicios $</th>
                 <th style="font-size: 11px; width: 11%; text-align: right;">Productos $</th>
-                <th style="font-size: 11px; width: 9%; text-align: right;">Desc. $</th>
+                <th style="font-size: 11px; width: 8%; text-align: right;">Desc. $</th>
                 <th style="font-size: 11px; width: 11%; text-align: right;">Total $</th>
             </tr>
         </thead>
@@ -105,16 +106,17 @@
                 <td style="font-size: 11px;">{{ r.sale.client.names }}</td>
                 <td style="font-size: 11px;">{% if r.sale.type_sale == 'Al Contado' %}Contado{% else %}{{ r.sale.type_sale }}{% endif %}</td>
                 <td style="font-size: 11px;">{% if r.sale.includes_workshop %}Sí{% else %}No{% endif %}</td>
+                <td style="font-size: 11px;">{% if r.cashea %}Sí{% else %}No{% endif %}</td>
                 <td class="num" style="font-size: 11px;">{{ r.services|floatformat:2 }}</td>
                 <td class="num" style="font-size: 11px;">{{ r.products|floatformat:2 }}</td>
                 <td class="num" style="font-size: 11px;">{{ r.sale.discount|floatformat:2 }}</td>
                 <td class="num" style="font-size: 11px;">{{ r.sale.total|floatformat:2 }}</td>
             </tr>
             {% empty %}
-            <tr><td colspan="9" style="font-size: 11px; padding-top: 6px;">No hay ventas en este período.</td></tr>
+            <tr><td colspan="10" style="font-size: 11px; padding-top: 6px;">No hay ventas en este período.</td></tr>
             {% endfor %}
             <tr class="tot">
-                <td colspan="5" style="font-size: 11px;">TOTAL ({{ count }} ventas)</td>
+                <td colspan="6" style="font-size: 11px;">TOTAL ({{ count }} ventas)</td>
                 <td class="num" style="font-size: 11px;">{{ totals.services|floatformat:2 }}</td>
                 <td class="num" style="font-size: 11px;">{{ totals.products|floatformat:2 }}</td>
                 <td class="num" style="font-size: 11px;">{{ totals.discount|floatformat:2 }}</td>
@@ -122,19 +124,19 @@
             </tr>
         </tbody>
     </table>
-    {% if workshop == 'all' %}
     <br><span style="font-size: 12px; font-weight: 600;">RESUMEN</span><br>
-    <table id="invoice2" style="width: 60%; border-collapse: collapse;">
+    <table id="invoice2" style="width: 70%; border-collapse: collapse;">
         <thead>
             <tr>
-                <th style="font-size: 11px;"></th>
-                <th style="font-size: 11px; text-align: right;">Ventas</th>
-                <th style="font-size: 11px; text-align: right;">Servicios $</th>
-                <th style="font-size: 11px; text-align: right;">Productos $</th>
-                <th style="font-size: 11px; text-align: right;">Total $</th>
+                <th style="font-size: 11px; width: 36%;"></th>
+                <th style="font-size: 11px; width: 12%; text-align: right;">Ventas</th>
+                <th style="font-size: 11px; width: 18%; text-align: right;">Servicios $</th>
+                <th style="font-size: 11px; width: 18%; text-align: right;">Productos $</th>
+                <th style="font-size: 11px; width: 16%; text-align: right;">Total $</th>
             </tr>
         </thead>
         <tbody>
+            {% if workshop == 'all' %}
             <tr>
                 <td style="font-size: 11px;">Con servicio de taller</td>
                 <td class="num" style="font-size: 11px;">{{ with_workshop.count }}</td>
@@ -149,9 +151,16 @@
                 <td class="num" style="font-size: 11px;">{{ without_workshop.products|floatformat:2 }}</td>
                 <td class="num" style="font-size: 11px;">{{ without_workshop.total|floatformat:2 }}</td>
             </tr>
+            {% endif %}
+            <tr>
+                <td style="font-size: 11px;">Con Cashea</td>
+                <td class="num" style="font-size: 11px;">{{ with_cashea.count }}</td>
+                <td class="num" style="font-size: 11px;">{{ with_cashea.services|floatformat:2 }}</td>
+                <td class="num" style="font-size: 11px;">{{ with_cashea.products|floatformat:2 }}</td>
+                <td class="num" style="font-size: 11px;">{{ with_cashea.total|floatformat:2 }}</td>
+            </tr>
         </tbody>
     </table>
-    {% endif %}
-    <br><span style="font-size: 10px;">Montos en dólares. {% if sale_type == 'cancelled' %}Solo ventas anuladas.{% else %}Incluye ventas al contado y a crédito; excluye ventas anuladas.{% endif %} El total de cada venta es servicios + productos − descuento.</span>
+    <br><span style="font-size: 10px;">Montos en dólares. {% if sale_type == 'cancelled' %}Solo ventas anuladas.{% else %}Incluye ventas al contado y a crédito; excluye ventas anuladas.{% endif %} El total de cada venta es servicios + productos - descuento.</span>
 </body>
 </html>

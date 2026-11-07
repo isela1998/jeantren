@@ -57,6 +57,7 @@
 {% endblock %}
 
 {% block javascript %}
+<script>window.DOLLAR_RATE = {{ dl.dolar1|safe }};</script>
 <!-- Modal Conciliar -->
 <div class="modal fade" id="modalConciliar" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-xl">
@@ -113,10 +114,10 @@
                             <label>Moneda recibida</label>
                             <select name="moneda" id="moneda" class="form-control">
                                 <option value="$">$</option>
-                                <option value="Bs">Bs</option>
+                                <option value="Bs" selected>Bs</option>
                             </select>
                         </div>
-                        <div class="form-group" id="groupTasa" style="width: 33%; padding-right: 5px; display: none;">
+                        <div class="form-group" id="groupTasa" style="width: 33%; padding-right: 5px;">
                             <label>Tasa de cambio ($ &rarr; Bs)</label>
                             <input type="text" class="form-control text-center inputNumberFormat" name="tasa_cambio"
                                 id="tasa_cambio" autocomplete="off">

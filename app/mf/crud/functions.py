@@ -3,7 +3,7 @@ from mf.user.models import User
 from django.utils import timezone
 from datetime import date, datetime, timedelta
 from mf.crud.models import Eventos
-from mf.crud.models import CompanyInfo, Dolar, Vehicle
+from mf.crud.models import CompanyInfo, CuentaPorCobrarCashea, Dolar, Vehicle
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from django.core.exceptions import ObjectDoesNotExist, ValidationError
 from django.db import DatabaseError, IntegrityError
@@ -446,3 +446,23 @@ def remove_cashea(price, percent):
     """Inverso de cashea_price: recupera el precio sin el recargo (exacto para precios de 2 decimales)."""
     factor = Decimal('1') + Decimal(str(percent)) / Decimal('100')
     return (Decimal(str(price)) / factor).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+
+
+def cashea_sale_ids(sales):
+    """Ids de las ventas (lista ya cargada) que fueron con Cashea: tienen pago Cashea (cuenta por
+    cobrar) o precios con recargo Cashea."""
+    sales = list(sales)
+    ids = set(CuentaPorCobrarCashea.objects.filter(venta_id__in=[s.pk for s in sales]).values_list('venta_id', flat=True))
+    ids.update(s.pk for s in sales if s.cashea_percent is not None)
+    return ids
+
+
+def sale_payment_details(sale):
+    """Forma de pago de una venta al contado: [{'name', 'symbol', 'amount'}] con lo recibido por cada
+    método de pago, en la moneda del método."""
+    details = []
+    for method, amount in ((sale.method_pay, sale.received), (sale.method_pay1, sale.received1), (sale.method_pay2, sale.received2)):
+        if method is None or method.pk == 1 or amount is None or amount <= 0:
+            continue
+        details.append({'name': method.name, 'symbol': str(method.type_symbol).strip(), 'amount': amount})
+    return details

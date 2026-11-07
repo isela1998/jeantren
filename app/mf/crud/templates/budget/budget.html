@@ -3,7 +3,7 @@
 {% block doc_title %}PRESUPUESTO{% endblock %}
 {% block client_id %}{{ client.ci|upper }}{% endblock %}
 {% block number_box %}
-    <span style="font-size: 13px; font-weight: 600;">PRESUPUESTO N° {{ document.budget_number }}</span><br>
+    <span class="lbl">PRESUPUESTO N° {{ document.budget_number }}</span><br>
     <span class="lbl">Fecha emisión:</span> <span class="val">{{ document.datejoined|date:"d/m/Y" }}</span>
 {% endblock %}
 {% block table_head %}
