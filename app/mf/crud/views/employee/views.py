@@ -83,7 +83,5 @@ class EmployeeListView(LoginRequiredMixin, IsSuperuserMixin, TemplateView):
         context['title'] = 'Listado de Empleados'
         context['dl'] = get_dollar()
         context['today'] = date.today()
-        context['events'] = get_events_today()
-        context['q_events'] = get_q_events_today()
         context['form'] = EmployeeForm()
         return context

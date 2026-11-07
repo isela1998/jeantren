@@ -170,7 +170,6 @@ class CreditListView(LoginRequiredMixin, ValidatePermissionMixin, ListView):
                 else:
                     Credit.objects.using(db).get(pk=request.POST['id']).delete()
             elif action == 'deleteItem':
-                print('Entro en el delelte', request.POST)
                 if not request.user.is_superuser:
                     data['error'] = 'Disculpe, usted no tiene permisos para ejecutar esta acción'
                 else:
@@ -210,8 +209,6 @@ class CreditListView(LoginRequiredMixin, ValidatePermissionMixin, ListView):
         context['form'] = DetCreditForm()
         context['data'] = getCompanyData()
         context['today'] = date.today()
-        context['events'] = get_events_today()
-        context['q_events'] = get_q_events_today()
         context['methods'] = self.get_methods_pay()
         return context
 

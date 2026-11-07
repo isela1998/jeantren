@@ -797,7 +797,6 @@ $(function () {
     parameters.append('action', 'addClient');
     parameters.append('sede', sede);
     submit_with_ajax(window.location.pathname, parameters, function (response) {
-      console.log(response);
       let option =
         '<option value="' +
         response.id +

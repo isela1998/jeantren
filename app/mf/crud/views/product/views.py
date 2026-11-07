@@ -225,8 +225,6 @@ class ProductListView(LoginRequiredMixin, ValidatePermissionMixin, TemplateView)
         context['formType'] = TypeProductForm()
         context['data'] = getCompanyData()
         context['today'] = date.today()
-        context['events'] = get_events_today()
-        context['q_events'] = get_q_events_today()
         return context
 
 class InventaryPdfView(LoginRequiredMixin, ValidatePermissionMixin, TemplateView):
@@ -244,7 +242,6 @@ class InventaryPdfView(LoginRequiredMixin, ValidatePermissionMixin, TemplateView
             today = date.today().strftime('%d-%m-%Y')
             dataCompany = getCompanyData()
 
-            print(dataCompany)
             totalInventary = 0
             
             # Los servicios de taller no son inventario
@@ -335,6 +332,6 @@ class WholesaleListPdfView(LoginRequiredMixin, ValidatePermissionMixin, Template
             )
             return response
         except Exception as e:
-            print(f"Error generando PDF al mayor: {e}")
+            logger.exception('error generando PDF al mayor')
         
         return HttpResponseRedirect(reverse_lazy('crud:products_list'))

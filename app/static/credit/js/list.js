@@ -333,7 +333,6 @@ function getDifference(){
   let pay = parseFloat($('input[name="totalPayment"]').val()) || 0;
   let dl = parseFloat($('input[name="dl"]').val());
 
-  console.log('dolar', dl)
   
   if (option.includes('$')) {
       let pendingDl = parseFloat(amountDl) - parseFloat(pay);
@@ -374,7 +373,6 @@ $(function () {
           parameters.set('checkPayAll', checkPayAll.checked ? 1 : 0);
       }
       for (let [key, value] of parameters.entries()) {
-        console.log(key, value);
       }
       submit_with_ajax_with_error(window.location.pathname, parameters, function () {
         $('#modalPayment').modal('hide');

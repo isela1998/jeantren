@@ -37,7 +37,6 @@ class DashboardView(LoginRequiredMixin, ValidatePermissionMixin, TemplateView):
     def post(self, request, *args, **kwargs):
         data = {}
         try:
-            print(request)
             db = 'default'
             action = request.POST['action']
             if action == 'get_graph_sales':
@@ -116,7 +115,7 @@ class DashboardView(LoginRequiredMixin, ValidatePermissionMixin, TemplateView):
 
                 
         except Exception as e:
-            print(f"Error en la gráfica: {e}")
+            logger.exception('error en la gráfica')
             
         return [
             {
@@ -157,7 +156,7 @@ class DashboardView(LoginRequiredMixin, ValidatePermissionMixin, TemplateView):
                     'y': float(item['total_qty']) 
                 })
         except Exception as e:
-            print(f"Error en productos: {e}")
+            logger.exception('error en productos')
             
         return data
 
@@ -199,7 +198,5 @@ class DashboardView(LoginRequiredMixin, ValidatePermissionMixin, TemplateView):
         context['year'] = datetime.now().year
         context['title_pag'] = 'Panel principal'
         context['title'] = 'INICIO'
-        context['events'] = get_events_today()
-        context['q_events'] = get_q_events_today()
         context['data'] = getCompanyData()
         return context

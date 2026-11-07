@@ -85,12 +85,8 @@ class EventosListView(LoginRequiredMixin, ValidatePermissionMixin, TemplateView)
         context = super().get_context_data(**kwargs)
         context['title'] = 'Eventos'
         context['form'] = EventosForm()
-        context['events'] = get_events_today()
-        context['q_events'] = get_q_events_today()
         context['today'] = date.today()
         context['data'] = getCompanyData()
         context['today'] = date.today()
         context['dl'] = get_dollar()
-        context['events'] = get_events_today()
-        context['q_events'] = get_q_events_today()
         return context

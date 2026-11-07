@@ -158,8 +158,6 @@ class SaleListView(LoginRequiredMixin, ValidatePermissionMixin, ListView):
         context['year'] = date.today().year
         context['data'] = getCompanyData()
         context['today'] = date.today()
-        context['events'] = get_events_today()
-        context['q_events'] = get_q_events_today()
         return context
 
 class SaleCreateView(LoginRequiredMixin, ValidatePermissionMixin, CreateView):
@@ -736,8 +734,6 @@ class SaleCreateView(LoginRequiredMixin, ValidatePermissionMixin, CreateView):
         context['cashea_percent'] = json.dumps(float(percent) if percent is not None else None)
         context['data'] = getCompanyData()
         context['today'] = date.today()
-        context['events'] = get_events_today()
-        context['q_events'] = get_q_events_today()
         return context
 
     def get(self, request, *args, **kwargs):
@@ -933,7 +929,8 @@ class SalesPdfView(LoginRequiredMixin, ValidatePermissionMixin, ListView):
 
         try:
             allPayments = DetCredit.objects.filter(last_credit_date__gte=start, last_credit_date__lte=end).exclude(operation='+').exclude(status=0).exclude(status=2)
-            allSales = Sale.objects.filter(datejoined__gte=start, datejoined__lte=end).exclude(status=2)
+            allSales = (Sale.objects.filter(datejoined__gte=start, datejoined__lte=end).exclude(status=2)
+                        .select_related('method_pay', 'method_pay1', 'method_pay2'))
             
             for a in allSales:
                 if a.type_sale == 'Al Contado':
@@ -960,7 +957,7 @@ class SalesPdfView(LoginRequiredMixin, ValidatePermissionMixin, ListView):
                 totalPayments += float(a.quantity)
 
             totalCashea = float(
-                CuentaPorCobrarCashea.objects.filter(venta__in=allSales)
+                CuentaPorCobrarCashea.objects.filter(venta__in=allSales.values('pk'))
                 .exclude(estatus='anulado')
                 .aggregate(total=Sum('monto_financiado'))['total'] or 0
             )
@@ -992,7 +989,8 @@ class SalesPdfView(LoginRequiredMixin, ValidatePermissionMixin, ListView):
     def getDiscountSales(self, start, end):
         data = []
         try:
-            sales = Sale.objects.filter(datejoined__gte=start, datejoined__lte=end, discount__gt=0).exclude(status=2)
+            sales = (Sale.objects.filter(datejoined__gte=start, datejoined__lte=end, discount__gt=0)
+                     .exclude(status=2).select_related('client'))
             for s in sales:
                 info = {
                     'date': s.datejoined.strftime('%d/%m/%Y'),
@@ -1008,13 +1006,15 @@ class SalesPdfView(LoginRequiredMixin, ValidatePermissionMixin, ListView):
     def getPayments(self, start, end):
         data = []
         try:
-            allPayment = DetCredit.objects.filter(last_credit_date__gte=start, last_credit_date__lte=end, operation='-').exclude(status=0).exclude(status=2)
+            allPayment = (DetCredit.objects.filter(last_credit_date__gte=start, last_credit_date__lte=end, operation='-')
+                          .exclude(status=0).exclude(status=2)
+                          .select_related('method_pay', 'credit__client'))
             for p in allPayment:
                 quantity = 0
                 quantityBs = 0
                 item = p.toJSON()
                 typeSimbol = p.method_pay.type_symbol
-                credit = Credit.objects.get(pk=p.credit.id)
+                credit = p.credit
                 client = credit.client.names + ' ' + ' ' + credit.client.identity + '' + credit.client.ci
                 if typeSimbol == '$':
                     quantity += float(item['quantity'])
@@ -1054,7 +1054,7 @@ class SalesPdfView(LoginRequiredMixin, ValidatePermissionMixin, ListView):
                 date_time__date__gte=start, 
                 date_time__date__lte=end, 
                 status=1
-            ).order_by('-date_time')
+            ).select_related('method_pay', 'user').order_by('-date_time')
             
             total_ingresos = 0
             total_egresos = 0
@@ -1062,13 +1062,11 @@ class SalesPdfView(LoginRequiredMixin, ValidatePermissionMixin, ListView):
             total_egresos_dl = 0
             
             for m in allMovements:
-                item = m.toJSON()
-                
                 amount = 0
-                amount_bs = float(item['amount_bs'])
-                amount_dl = float(item['amount_dl'])
+                amount_bs = float(m.amount_bs)
+                amount_dl = float(m.amount_dl)
 
-                method = Method_pay.objects.get(pk=m.method_pay.id)
+                method = m.method_pay
 
                 # Se muestra en la moneda del método; el total en dólares usa los dólares
                 # guardados al registrar el movimiento (a la tasa de ese día)

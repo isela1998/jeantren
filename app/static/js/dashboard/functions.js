@@ -20,7 +20,6 @@ function get_graph_sales() {
       alert(textStatus + ': ' + errorThrown);
     })
     .always(function (data) {
-      console.log(data);
     });
 }
 
@@ -93,7 +92,6 @@ function up_dolar() {
           window.location.reload();
         }, 1500);
       } else {
-        console.log('data');
         alert('Ocurrió un error');
       }
     })

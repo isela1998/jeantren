@@ -74,7 +74,15 @@ class CompanyInfo(models.Model):
     
     def toJSON(self):
         item = model_to_dict(self)
-        item['logo'] = str(self.logo)
+        # Si el archivo subido ya no existe (disco efímero de Heroku) se usa el logo por defecto
+        # para no provocar un 404 en cada página (el logo se usa como ícono de la pestaña).
+        logo = str(self.logo or '')
+        try:
+            if not logo or not self.logo.storage.exists(logo):
+                logo = 'img/logo/logo.png'
+        except Exception:
+            logo = 'img/logo/logo.png'
+        item['logo'] = logo
         item['logoInvoice'] = str(self.logoInvoice)
         item['wholesale_discount_percentage'] = format(self.wholesale_discount_percentage, '.2f')
         return item
