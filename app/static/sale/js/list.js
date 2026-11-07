@@ -8,6 +8,9 @@ function details_vents(d) {
   html += `<span> ${escapeHtml(d.client.names)} ${escapeHtml(d.client.identity)}${escapeHtml(d.client.ci)} ${escapeHtml(d.client.contact)}</span><hr>`;
   html += `<span><b>Nº Factura:</b></span><br>`;
   html += `<span>${escapeHtml(d.invoice_number)}</span><br>`;
+  if (d.has_cashea && !d.cashea_percent) {
+    html += `<span><b>Pago con Cashea</b></span><br>`;
+  }
   if (d.cashea_percent) {
     html += `<span><b>Venta con Cashea:</b></span><br>`;
     html += `<span>Los precios incluyen un recargo del ${d.cashea_percent} %</span><br>`;
@@ -286,19 +289,25 @@ $(function () {
       parameters.append('sede', sede);
       parameters.append('action', 'return');
       parameters.append('id', data.id);
+      // Una venta asociada a Cashea lleva una advertencia más clara
+      let isCashea = !!data.has_cashea;
       $.confirm({
         theme: 'material',
-        title: 'Notificación',
-        icon: 'fa fa-info',
-        content:
-          '<p>Se ANULARÁ la factura. Indique el motivo:</p>' +
-          '<input type="text" class="form-control cancel-reason" maxlength="255" autocomplete="off">',
+        type: isCashea ? 'red' : 'default',
+        title: isCashea ? 'Anular venta con Cashea' : 'Notificación',
+        icon: isCashea ? 'fa fa-exclamation-triangle' : 'fa fa-info',
+        content: isCashea
+          ? '<p><b>Está a punto de anular una venta asociada a Cashea.</b></p>' +
+            '<p>Se anulará la factura y también su cuenta por cobrar a Cashea. ¿Desea continuar? Indique el motivo:</p>' +
+            '<input type="text" class="form-control cancel-reason" maxlength="255" autocomplete="off">'
+          : '<p>Se ANULARÁ la factura. Indique el motivo:</p>' +
+            '<input type="text" class="form-control cancel-reason" maxlength="255" autocomplete="off">',
         columnClass: 'small',
         typeAnimated: true,
         buttons: {
           info: {
-            text: 'Si',
-            btnClass: 'btn-outline-info',
+            text: isCashea ? 'Sí, anular' : 'Si',
+            btnClass: isCashea ? 'btn-outline-danger' : 'btn-outline-info',
             action: function () {
               let reason = this.$content.find('.cancel-reason').val().trim();
               if (!reason) {

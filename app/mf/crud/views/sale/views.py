@@ -68,8 +68,11 @@ class SaleListView(LoginRequiredMixin, ValidatePermissionMixin, ListView):
                     sales_qs = sales_qs.filter(includes_workshop=True)
                 elif workshop == 'no':
                     sales_qs = sales_qs.filter(includes_workshop=False)
-                for i in sales_qs:
+                sales_list = list(sales_qs)
+                cashea_ids = cashea_sale_ids(sales_list)
+                for i in sales_list:
                     item = i.toJSON()
+                    item['has_cashea'] = i.id in cashea_ids
                     if(i.status == 0):
                         css = 'badge badge-success text-dark pointer-1'
                         status = 'Pagada'
@@ -93,10 +96,12 @@ class SaleListView(LoginRequiredMixin, ValidatePermissionMixin, ListView):
                     sale = Sale.objects.using(db).select_for_update().get(pk=request.POST['id'])
                     if sale.status == 2:
                         raise UserError('Ya esta venta fue anulada anteriormente')
-                    if CuentaPorCobrarCashea.objects.using(db).filter(venta=sale).exists():
+                    # Venta con Cashea: se puede anular mientras su cuenta por cobrar no esté conciliada
+                    cuenta = CuentaPorCobrarCashea.objects.using(db).select_for_update().filter(venta=sale).first()
+                    if cuenta is not None and cuenta.estatus == 'conciliado':
                         raise UserError(
-                            'Esta venta tiene un pago Cashea asociado y no se puede anular directamente. '
-                            'Contacte a un administrador si de verdad necesita revertirla.'
+                            'Esta venta con Cashea ya fue conciliada con un depósito de Cashea. '
+                            'Para poder anularla, anule primero esa conciliación en el módulo Cashea.'
                         )
 
                     for i in DetSale.objects.using(db).filter(sale_id=sale.id).select_related('prod__category'):
@@ -116,6 +121,13 @@ class SaleListView(LoginRequiredMixin, ValidatePermissionMixin, ListView):
                             credit_header.save(using=db)
 
                             dc.delete(using=db)
+
+                    if cuenta is not None:
+                        # La cuenta por cobrar queda anulada y libera el ID de transacción (único), para
+                        # poder volver a registrarlo si la venta se factura de nuevo
+                        cuenta.estatus = 'anulado'
+                        cuenta.id_transaccion_cashea = '{}-ANUL-{}'.format(cuenta.id_transaccion_cashea, sale.id)[:100]
+                        cuenta.save(using=db)
 
                     sale.status = 2
                     sale.cancelled_by = request.user.username
@@ -796,6 +808,8 @@ class SaleInvoicePdfView(LoginRequiredMixin, ValidatePermissionMixin, ListView):
                 'sale': sale,
                 'document': sale,
                 'client': sale.client,
+                # Forma de pago: solo en las ventas al contado
+                'payments': sale_payment_details(sale) if sale.type_sale == 'Al Contado' else [],
                 'comp': dataCompany,
                 'url': getStaticUrl(),
                 'icon': 'https://jeantren-86cc3b8c232c.herokuapp.com/media/img/logo/logo.png',

@@ -26,3 +26,8 @@
 {% block legend %}
     <b>ESTA NOTA DE ENTREGA VA SIN TACHADURA, NI ENMENDADURA</b> &nbsp;·&nbsp; SIN DERECHO A CRÉDITO FISCAL
 {% endblock %}
+{% block payment_detail %}{% if payments %}
+    <br><span class="lbl">Forma de pago:</span><br>
+    {% for p in payments %}<span class="val">{{ p.name }} ({{ p.symbol }}): {{ p.amount|floatformat:2 }}{% if p.usd %} (equiv. ${{ p.usd|floatformat:2 }}){% endif %}</span><br>
+    {% endfor %}
+{% endif %}{% endblock %}

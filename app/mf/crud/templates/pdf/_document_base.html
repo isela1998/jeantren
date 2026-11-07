@@ -61,6 +61,7 @@
             <td class="box" style="width: 50%;">
                 <span class="lbl">Observaciones:</span><br><br>
                 <span class="lbl">Moneda:</span> <span class="val">$</span>
+                {% block payment_detail %}{% endblock %}
             </td>
             <td class="box" style="width: 50%;">
                 <span class="lbl">Sub-Total:</span> <span class="val">{{ document.subtotal|floatformat:"2" }}</span><br>

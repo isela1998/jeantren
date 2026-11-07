@@ -124,6 +124,10 @@ class SalesPeriodPdfView(BasePdfReport):
         else:
             workshop = 'all'
 
+        sales = list(sales)
+        cashea_ids = cashea_sale_ids(sales)
+        zero = lambda: {'count': 0, 'services': Decimal('0'), 'products': Decimal('0'), 'discount': Decimal('0'), 'total': Decimal('0')}
+        cashea_group = zero()
         rows = []
         groups = {True: {'count': 0, 'services': Decimal('0'), 'products': Decimal('0'), 'discount': Decimal('0'), 'total': Decimal('0')},
                   False: {'count': 0, 'services': Decimal('0'), 'products': Decimal('0'), 'discount': Decimal('0'), 'total': Decimal('0')}}
@@ -132,15 +136,20 @@ class SalesPeriodPdfView(BasePdfReport):
             services = service_base(sale)
             lines = sum((d.total for d in sale.detsale_set.all()), Decimal('0'))
             products = lines - services
-            rows.append({'sale': sale, 'services': services, 'products': products})
+            is_cashea = sale.pk in cashea_ids
+            rows.append({'sale': sale, 'services': services, 'products': products, 'cashea': is_cashea})
             g = groups[sale.includes_workshop]
             g['count'] += 1
+            if is_cashea:
+                cashea_group['count'] += 1
             for key, value in (('services', services), ('products', products), ('discount', sale.discount), ('total', sale.total)):
                 g[key] += value
                 totals[key] += value
+                if is_cashea:
+                    cashea_group[key] += value
         return {
             'rows': rows, 'totals': totals, 'count': len(rows), 'workshop': workshop, 'sale_type': sale_type,
-            'with_workshop': groups[True], 'without_workshop': groups[False],
+            'with_workshop': groups[True], 'without_workshop': groups[False], 'with_cashea': cashea_group,
         }
 
 
