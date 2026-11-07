@@ -81,7 +81,7 @@
     </table><br>
     <table><thead><tr>
         <th style="font-size: 14px; text-align: left;">VENTAS POR PERÍODO DEL {{ start|date:"d/m/Y" }} AL {{ end|date:"d/m/Y" }}
-            — {% if sale_type == 'cash' %}CONTADO{% elif sale_type == 'credit' %}CRÉDITO{% elif sale_type == 'cancelled' %}ANULADAS{% else %}TODAS LAS VENTAS{% endif %}{% if workshop == 'yes' %} · SOLO CON SERVICIO DE TALLER{% elif workshop == 'no' %} · SOLO SIN SERVICIO DE TALLER{% endif %}</th>
+            — {% if sale_type == 'cash' %}CONTADO{% elif sale_type == 'credit' %}CRÉDITO{% elif sale_type == 'cancelled' %}ANULADAS{% else %}TODAS LAS VENTAS{% endif %}{% if workshop == 'yes' %} · SOLO CON SERVICIO DE TALLER{% elif workshop == 'no' %} · SOLO SIN SERVICIO DE TALLER{% elif workshop == 'cashea' %} · SOLO CON CASHEA{% endif %}</th>
     </tr></thead></table><br>
     <table id="invoice" style="width: 100%; border-collapse: collapse;">
         <thead>

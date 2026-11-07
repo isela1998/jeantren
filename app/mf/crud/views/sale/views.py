@@ -68,6 +68,9 @@ class SaleListView(LoginRequiredMixin, ValidatePermissionMixin, ListView):
                     sales_qs = sales_qs.filter(includes_workshop=True)
                 elif workshop == 'no':
                     sales_qs = sales_qs.filter(includes_workshop=False)
+                elif workshop == 'cashea':
+                    # Ventas con Cashea: con pago Cashea (cuenta por cobrar) o con precios con recargo Cashea
+                    sales_qs = sales_qs.filter(Q(cashea_percent__isnull=False) | Q(cuentaporcobrarcashea__isnull=False))
                 sales_list = list(sales_qs)
                 cashea_ids = cashea_sale_ids(sales_list)
                 for i in sales_list:

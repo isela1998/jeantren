@@ -1,5 +1,6 @@
 from datetime import date, datetime, timedelta
 from decimal import Decimal
+from django.db.models import Q
 
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
@@ -121,6 +122,8 @@ class SalesPeriodPdfView(BasePdfReport):
             sales = sales.filter(includes_workshop=True)
         elif workshop == 'no':
             sales = sales.filter(includes_workshop=False)
+        elif workshop == 'cashea':
+            sales = sales.filter(Q(cashea_percent__isnull=False) | Q(cuentaporcobrarcashea__isnull=False))
         else:
             workshop = 'all'
 
