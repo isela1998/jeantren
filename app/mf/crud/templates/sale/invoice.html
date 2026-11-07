@@ -2,15 +2,15 @@
 {% block doc_title %}NOTA DE ENTREGA{% endblock %}
 {% block client_id %}{{ client.identity|upper }}{{ client.ci|upper }}{% endblock %}
 {% block number_box %}
-    <span style="font-size: 13px; font-weight: 600;">NOTA DE ENTREGA Nº {{ document.invoice_number }}</span><br>
+    <span class="lbl">NOTA DE ENTREGA Nº {{ document.invoice_number }}</span><br>
     <span class="lbl">Fecha:</span> <span class="val">{{ document.datejoined|date:"d/m/Y" }}</span>
 {% endblock %}
 {% block table_head %}
     <th style="width: 20%;">CÓDIGO</th>
     <th style="width: 46%;">PRODUCTO</th>
     <th style="width: 8%; text-align: center;">CANT</th>
-    <th style="width: 13%; text-align: center;">UNIT.</th>
-    <th style="width: 13%; text-align: right;">TOTAL</th>
+    <th style="width: 13%; text-align: center;">UNIT. ($)</th>
+    <th style="width: 13%; text-align: right;">TOTAL ($)</th>
 {% endblock %}
 {% block table_rows %}
     {% for d in document.detsale_set.all %}
@@ -28,6 +28,6 @@
 {% endblock %}
 {% block payment_detail %}{% if payments %}
     <br><span class="lbl">Forma de pago:</span><br>
-    {% for p in payments %}<span class="val">{{ p.name }} ({{ p.symbol }}): {{ p.amount|floatformat:2 }}{% if p.usd %} (equiv. ${{ p.usd|floatformat:2 }}){% endif %}</span><br>
+    {% for p in payments %}<span class="val">{{ p.name }} ({{ p.symbol }}): {{ p.amount|floatformat:2 }}</span><br>
     {% endfor %}
 {% endif %}{% endblock %}

@@ -19,7 +19,7 @@
     }
     #invoice tbody tr td { font-size: 11px; padding: 1px 2px 0px 2px; }
     /* Los códigos largos se parten en lugar de encimarse con el nombre del producto */
-    .code { font-size: 10px; -pdf-word-wrap: CJK; }
+    .code { font-size: 11px; -pdf-word-wrap: CJK; }
     .text-center { text-align: center; }
     .text-right { text-align: right; }
 </style>
@@ -28,7 +28,7 @@
         <tr>
             <td style="width: 21%;"><img src="{{ icon }}" class="img-invoice"></td>
             <td style="width: 79%;">
-                <span style="font-size: 15px; font-weight: 600;">{{ comp.name|upper }}</span><br>
+                <span class="lbl">{{ comp.name|upper }}</span><br>
                 <span class="val"><b>R.I.F.:</b> {{ comp.nit }} &nbsp; <b>Teléfono:</b> {{ comp.phone }} &nbsp; <b>Correo:</b> {{ comp.email }}</span><br>
                 <span class="val"><b>Domicilio Fiscal:</b> {{ comp.address }}</span><br>
                 <span class="val">{{ comp.services }}</span>
@@ -60,20 +60,19 @@
         <tr>
             <td class="box" style="width: 50%;">
                 <span class="lbl">Observaciones:</span><br><br>
-                <span class="lbl">Moneda:</span> <span class="val">$</span>
                 {% block payment_detail %}{% endblock %}
             </td>
             <td class="box" style="width: 50%;">
-                <span class="lbl">Sub-Total:</span> <span class="val">{{ document.subtotal|floatformat:"2" }}</span><br>
-                <span class="lbl">Descuento:</span> <span class="val">{{ document.discount|floatformat:"2" }}</span><br>
-                <span style="font-size: 13px; font-weight: 600;">TOTAL: {{ document.total|floatformat:"2" }}</span>
+                <span class="lbl">Sub-Total (USD):</span> <span class="val">{{ document.subtotal|floatformat:"2" }}</span><br>
+                <span class="lbl">Descuento (USD):</span> <span class="val">{{ document.discount|floatformat:"2" }}</span><br>
+                <span style="font-size: 13px; font-weight: 600;">TOTAL (USD): {{ document.total|floatformat:"2" }}</span>
             </td>
         </tr>
     </table>
     <table style="margin-top: 78px;">
         <tr>
             <td style="width: 35%;"></td>
-            <td style="width: 30%; text-align: center; border-top: 1px solid black; font-size: 10px; padding-top: 3px;">
+            <td style="width: 30%; text-align: center; border-top: 1px solid black; font-size: 11px; padding-top: 3px;">
                 {{ comp.name|upper }}<br>FIRMA Y SELLO
             </td>
             <td style="width: 35%;"></td>
@@ -81,7 +80,7 @@
     </table>
     <table style="margin-top: 8px; border-top: 1px solid #999999;">
         <tr>
-            <td style="font-size: 10px; text-align: center; padding-top: 3px;">
+            <td style="font-size: 11px; text-align: center; padding-top: 3px;">
                 {% block legend %}{% endblock %}
             </td>
         </tr>

@@ -3,7 +3,7 @@
 {% block doc_title %}PRESUPUESTO{% endblock %}
 {% block client_id %}{{ client.ci|upper }}{% endblock %}
 {% block number_box %}
-    <span style="font-size: 13px; font-weight: 600;">PRESUPUESTO N° {{ document.budget_number }}</span><br>
+    <span class="lbl">PRESUPUESTO N° {{ document.budget_number }}</span><br>
     <span class="lbl">Fecha emisión:</span> <span class="val">{{ document.datejoined|date:"d/m/Y" }}</span>
 {% endblock %}
 {% block table_head %}
@@ -11,7 +11,7 @@
     <th style="width: 44%;">PRODUCTO</th>
     <th style="width: 8%; text-align: center;">CANT</th>
     <th style="width: 14%; text-align: center;">PRECIO ($)</th>
-    <th style="width: 14%; text-align: right;">TOTAL</th>
+    <th style="width: 14%; text-align: right;">TOTAL ($)</th>
 {% endblock %}
 {% block table_rows %}
     {% for d in document.detbudget_set.all %}

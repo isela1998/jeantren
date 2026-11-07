@@ -289,13 +289,12 @@ $(function () {
       parameters.append('sede', sede);
       parameters.append('action', 'return');
       parameters.append('id', data.id);
-      // Una venta asociada a Cashea lleva una advertencia más clara
+      // Una venta asociada a Cashea lleva una advertencia más clara; el diálogo es el mismo
       let isCashea = !!data.has_cashea;
       $.confirm({
         theme: 'material',
-        type: isCashea ? 'red' : 'default',
         title: isCashea ? 'Anular venta con Cashea' : 'Notificación',
-        icon: isCashea ? 'fa fa-exclamation-triangle' : 'fa fa-info',
+        icon: 'fa fa-info',
         content: isCashea
           ? '<p><b>Está a punto de anular una venta asociada a Cashea.</b></p>' +
             '<p>Se anulará la factura y también su cuenta por cobrar a Cashea. ¿Desea continuar? Indique el motivo:</p>' +
@@ -305,9 +304,15 @@ $(function () {
         columnClass: 'small',
         typeAnimated: true,
         buttons: {
-          info: {
-            text: isCashea ? 'Sí, anular' : 'Si',
-            btnClass: isCashea ? 'btn-outline-danger' : 'btn-outline-info',
+          // "No" a la izquierda y discreto; "Sí, anular" a la derecha, resaltado en rojo
+          no: {
+            text: 'No',
+            btnClass: 'btn-default',
+            action: function () {},
+          },
+          yes: {
+            text: 'Sí, anular',
+            btnClass: 'btn-red',
             action: function () {
               let reason = this.$content.find('.cancel-reason').val().trim();
               if (!reason) {
@@ -320,11 +325,6 @@ $(function () {
                 setTimeout(tableSale.ajax.reload(), 5000);
               });
             },
-          },
-          danger: {
-            text: 'No',
-            btnClass: 'btn-red',
-            action: function () {},
           },
         },
       });
