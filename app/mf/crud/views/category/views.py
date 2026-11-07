@@ -66,7 +66,5 @@ class CategoryListView(LoginRequiredMixin, ValidatePermissionMixin, TemplateView
         context['title'] = 'Listado de Categorías'
         context['dl'] = get_dollar()
         context['today'] = date.today()
-        context['events'] = get_events_today()
-        context['q_events'] = get_q_events_today()
         context['form'] = CategoryForm()
         return context

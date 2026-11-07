@@ -60,7 +60,5 @@ class BrandListView(LoginRequiredMixin, ValidatePermissionMixin, TemplateView):
         context['title'] = 'Listado de Marcas'
         context['dl'] = get_dollar()
         context['today'] = date.today()
-        context['events'] = get_events_today()
-        context['q_events'] = get_q_events_today()
         context['form'] = BrandForm()
         return context

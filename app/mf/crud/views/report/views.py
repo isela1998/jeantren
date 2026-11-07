@@ -66,8 +66,6 @@ class ReportsView(LoginRequiredMixin, ValidatePermissionMixin, TemplateView):
         context['week_end'] = context['week_start'] + timedelta(days=6)
         context['dl'] = get_dollar()
         context['data'] = getCompanyData()
-        context['events'] = get_events_today()
-        context['q_events'] = get_q_events_today()
         return context
 
 

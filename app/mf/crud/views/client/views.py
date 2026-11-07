@@ -117,6 +117,4 @@ class ClientView(LoginRequiredMixin, ValidatePermissionMixin, TemplateView):
         context['formVehicle'] = VehicleForm()
         context['data'] = getCompanyData()
         context['today'] = date.today()
-        context['events'] = get_events_today()
-        context['q_events'] = get_q_events_today()
         return context
